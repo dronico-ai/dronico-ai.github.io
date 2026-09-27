@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Dronico</title>
-<meta name="description" content="AI rumblings.">
+<meta name="description" content="AI rumblings">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&display=swap">
@@ -30,27 +30,14 @@
     background: radial-gradient(110% 60% at 50% 0%, #182036 0%, #0f1320 45%, var(--ink) 100%) no-repeat, var(--ink);
     -webkit-font-smoothing: antialiased;
   }
-  .wrap {
-    max-width: 980px; margin: 0 auto;
-    padding-inline: max(16px, 5vw); padding-block: 64px 72px;
-    display: grid; gap: 48px;
-  }
-  .eyebrow {
-    margin: 0; font-family: var(--mono); font-size: 11px; letter-spacing: .09em;
-    text-transform: uppercase; color: var(--moon);
-  }
+  .wrap { max-width: 980px; margin: 0 auto; padding-inline: max(16px, 5vw); padding-block: 64px 72px; display: grid; gap: 48px; }
+  .eyebrow { margin: 0; font-family: var(--mono); font-size: 11px; letter-spacing: .09em; text-transform: uppercase; color: var(--moon); }
   header { display: grid; gap: 10px; }
-  h1 {
-    margin: 0; font-family: var(--display); font-weight: 800;
-    font-size: clamp(56px, 14vw, 112px); line-height: .88; letter-spacing: -.035em;
-  }
+  h1 { margin: 0; font-family: var(--display); font-weight: 800; font-size: clamp(56px, 14vw, 112px); line-height: .88; letter-spacing: -.035em; }
   .works { display: grid; grid-template-columns: minmax(0, 1fr); gap: 40px; }
   @media (min-width: 720px) { .works { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px 36px; } }
   .work { display: grid; gap: 12px; align-content: start; color: inherit; text-decoration: none; border-radius: 6px; }
-  .work img {
-    display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: cover;
-    border-radius: 4px; background: #0b0908; transition: transform .4s ease;
-  }
+  .work img { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; border-radius: 4px; background: #0b0908; transition: transform .4s ease; }
   .work:hover img { transform: scale(1.015); }
   .work:focus-visible { outline: 2px solid var(--paper); outline-offset: 6px; }
   .meta { margin: 4px 0 0; font-family: var(--mono); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--ember); }
@@ -80,9 +67,15 @@
       <h2>Claude in 80 Seconds</h2>
       <p class="blurb">The short version: a quick hello, made with every tool at hand.</p>
     </a>
+    <a class="work" href="talking-light/">
+      <img src="talking-light/img/portrait.jpg" alt="A sphere made of two thousand small clay-coloured balls, some glowing amber, floating over a dark floor." width="1080" height="1080" loading="lazy">
+      <p class="meta">A short demo · sound on · EN / ES</p>
+      <h2>Talking Light</h2>
+      <p class="blurb">How this little engine turns a script into a talking presentation, told by the engine itself.</p>
+    </a>
   </section>
 
-  <footer>Made with Claude on 27 September 2026.</footer>
+  <footer>Made with Claude.</footer>
 </main>
 </body>
 </html>
