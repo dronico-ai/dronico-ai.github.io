@@ -1,6 +1,7 @@
 /* Motor: a player for talking presentations.
    Reads window.SHOW, written by motor/build.py. No libraries: canvas particles, Web Audio music,
-   narration decoded one chapter at a time, captions, chapters, transcript, EN/ES interface. */
+   narration decoded one chapter at a time, captions, chapters, transcript, EN/ES interface.
+   A show can also bring a real recording: then it is played as it is and the synthesizer stays off. */
 (() => {
   'use strict';
 
@@ -24,6 +25,9 @@
       specParticles: 'Particles', specCues: 'Cues', specFps: 'Frame rate',
       onScreen: '{n} on this screen', perPlay: '{n} per play', fpsLive: '{n} fps, measured live',
       moods: { warm: 'Warm', inward: 'Inward', hush: 'Hush', resolve: 'Resolve' },
+      recTitle: 'A real recording', recText: 'A recorded human voice, not a synthetic one. The text was matched with the recording word by word, so the captions and the light can follow it.',
+      recMusicTitle: 'The one in the recording', recMusicText: 'The music is part of the recording. The engine’s synthesizer stays off, and the light follows the loudness of the real audio.',
+      specSource: 'Source', specRecording: 'Original recording',
     },
     es: {
       voice: 'Voz', language: 'Idioma', play: 'Reproducir', ready: 'Preparando…', readTranscript: 'Leer la transcripción',
@@ -42,6 +46,9 @@
       specParticles: 'Partículas', specCues: 'Indicaciones', specFps: 'Fotogramas',
       onScreen: '{n} en esta pantalla', perPlay: '{n} por reproducción', fpsLive: '{n} fps, medidos en directo',
       moods: { warm: 'Cálido', inward: 'Íntimo', hush: 'Susurro', resolve: 'Resolución' },
+      recTitle: 'Una grabación real', recText: 'Una voz humana grabada, no sintética. El texto se emparejó con la grabación palabra por palabra, para que los subtítulos y la luz puedan seguirla.',
+      recMusicTitle: 'La de la grabación', recMusicText: 'La música forma parte de la grabación. El sintetizador del motor está apagado y la luz sigue el volumen real del audio.',
+      specSource: 'Origen', specRecording: 'Grabación original',
     },
   };
 
@@ -65,6 +72,7 @@
   const L = () => SHOW.langs[lang];
   const V = () => L().voices[voice];
   const TX = () => L().texts;
+  const REC = () => V().track || null; // set when the voice is a real recording
   const S = () => Object.assign({}, UI.en, UI[lang] || {});
   const fill = (s, vars) => s.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? vars[k] : m));
 
@@ -255,7 +263,42 @@
   function release() { for (let i = 0; i < MAX_N; i++) { has[i] = 0; colr[i] = base[i]; dsc[i] = 1; } }
 
   /* ----- computed shapes: local coordinates are set once per cue, targets every frame ----- */
-  const FRAC = { wave: 0.88, ring: 0.9, sphere: 0.9, layers: 0.9, many: 0.9, compass: 0.92, heart: 0.9 };
+  const FRAC = { wave: 0.88, ring: 0.9, sphere: 0.9, layers: 0.9, many: 0.9, compass: 0.92, heart: 0.9,
+    tree: 0.92, gift: 0.9, gifts: 0.92, snow: 0.6, flake: 0.9, star: 0.9 };
+  // Edge of a five-pointed star at angle a (0 = a point), for outer radius 1 and the given inner radius.
+  const S36 = Math.sin(Math.PI / 5), C36 = Math.cos(Math.PI / 5);
+  function starEdge(a, inner) {
+    const sector = (Math.PI * 2) / 5;
+    let th = ((a % sector) + sector) % sector;
+    if (th > sector / 2) th = sector - th;
+    return (inner * S36) / (Math.cos(th) * inner * S36 - Math.sin(th) * (inner * C36 - 1));
+  }
+  function starPoint(R) { const a = R() * Math.PI * 2, r = Math.sqrt(R()) * starEdge(a, 0.45); return [Math.sin(a) * r, -Math.cos(a) * r]; }
+  // A point on a rectangle: mostly on its outline, so the shape reads with few dots.
+  function rectPoint(R, x0, y0, x1, y1, edge) {
+    if (R() > edge) return [x0 + R() * (x1 - x0), y0 + R() * (y1 - y0)];
+    const w = x1 - x0, h = y1 - y0, p = R() * 2 * (w + h);
+    if (p < w) return [x0 + p, y0];
+    if (p < w + h) return [x1, y0 + p - w];
+    if (p < 2 * w + h) return [x1 - (p - w - h), y1];
+    return [x0, y1 - (p - 2 * w - h)];
+  }
+  // One gift in local coordinates: body from y -0.4 to 1, lid above it, ribbons and a bow. kind: 0 body, 1 lid, 2 ribbon, 3 bow, 4 spark.
+  function giftPoint(i, R, sparks) {
+    const q = R();
+    let p;
+    if (sparks && q < 0.24) { kind[i] = 4; lx[i] = R() * 2 - 1; ly[i] = R(); spd[i] = 0.16 + R() * 0.2; colr[i] = R() < 0.6 ? 0 : 2; dsc[i] = 0.8; return; }
+    if (q < 0.5) { kind[i] = 0; p = rectPoint(R, -1, -0.4, 1, 1, 0.62); colr[i] = R() < 0.7 ? 3 : 2; }
+    else if (q < 0.66) { kind[i] = 1; p = rectPoint(R, -1.12, -0.74, 1.12, -0.4, 0.7); colr[i] = 2; }
+    else if (q < 0.8) { kind[i] = 0; p = [(R() * 2 - 1) * 0.13, -0.4 + R() * 1.4]; colr[i] = 1; }
+    else if (q < 0.87) { kind[i] = 1; p = [(R() * 2 - 1) * 0.13, -0.74 + R() * 0.34]; colr[i] = 1; }
+    else {
+      const side = R() < 0.5 ? -1 : 1, a = R() * Math.PI * 2, rr = 0.86 + R() * 0.14; // two loops of the bow
+      const ex = Math.cos(a) * 0.34 * rr, ey = Math.sin(a) * 0.19 * rr, c = Math.cos(0.42), sn = Math.sin(0.42) * side;
+      kind[i] = 3; p = [side * 0.36 + ex * c + ey * sn, -0.96 - ex * sn + ey * c]; colr[i] = R() < 0.7 ? 1 : 0;
+    }
+    lx[i] = p[0]; ly[i] = p[1];
+  }
   let NODES = [], EDGES = [], ringsK = 12, gridCols = 3;
   function setupDynamic(c) {
     shuffleOrder();
@@ -310,6 +353,48 @@
         const x = (R() * 2 - 1) * 1.15, y = R() * 2.3 - 1.05;
         const q = x * x + y * y - 1;
         if (q * q * q - x * x * y * y * y <= 0) { const i = order[j]; lx[i] = x; ly[i] = y; colr[i] = R() < 0.6 ? 1 : 0; j++; }
+      }
+    } else if (c.type === 'tree') {
+      // Local y runs from -1 (the star) down to 1 (the foot). kind: 0 branches, 1 lights, 2 star, 3 trunk.
+      const tiers = [[-0.78, -0.2, 0.44], [-0.46, 0.24, 0.64], [-0.1, 0.72, 0.84]];
+      const lights = [];
+      tiers.forEach(([y0, y1, hw], k) => { for (let m = 0; m < 3 + k; m++) { const v = 0.45 + 0.5 * R(); lights.push([(R() * 2 - 1) * hw * v * 0.8, y0 + (y1 - y0) * v]); } });
+      for (let j = 0; j < n; j++) {
+        const i = order[j], q = R();
+        if (q < 0.6) {
+          const [y0, y1, hw] = tiers[(R() * 3) | 0];
+          let v = Math.sqrt(R()), u = R() * 2 - 1;
+          if (R() < 0.55) { if (R() < 0.45) v = 1; else u = R() < 0.5 ? -1 : 1; } // outline
+          kind[i] = 0; lx[i] = u * hw * v; ly[i] = y0 + (y1 - y0) * v; colr[i] = R() < 0.72 ? 3 : 2; dsc[i] = 0.85;
+        } else if (q < 0.8) {
+          const L = lights[(R() * lights.length) | 0], a = R() * Math.PI * 2, rr = Math.sqrt(R()) * 0.05;
+          kind[i] = 1; lx[i] = L[0] + Math.cos(a) * rr; ly[i] = L[1] + Math.sin(a) * rr; lz[i] = (L[0] * 31 + L[1] * 17) % 6.283; colr[i] = R() < 0.5 ? 1 : 0;
+        } else if (q < 0.93) { const p = starPoint(R); kind[i] = 2; lx[i] = p[0] * 0.2; ly[i] = -0.84 + p[1] * 0.2; colr[i] = 0; }
+        else { kind[i] = 3; lx[i] = (R() * 2 - 1) * 0.09; ly[i] = 0.72 + R() * 0.24; colr[i] = 2; dsc[i] = 0.8; }
+      }
+    } else if (c.type === 'gift' || c.type === 'gifts') {
+      gridCols = W < 600 ? 3 : 5;
+      ringsK = c.type === 'gift' ? 1 : gridCols * 2;
+      for (let j = 0; j < n; j++) { const i = order[j]; giftPoint(i, R, !!c.open); lz[i] = j % ringsK; }
+    } else if (c.type === 'snow') {
+      for (let j = 0; j < n; j++) { const i = order[j]; lx[i] = R(); ly[i] = R(); lz[i] = 0.4 + R(); spd[i] = 0.028 + R() * 0.045; colr[i] = R() < 0.65 ? 2 : 3; }
+    } else if (c.type === 'flake') {
+      // Six arms; each has a spine and three pairs of side branches. Stored in the arm's own frame, lz = which arm.
+      const twigs = [[0.34, 0.3], [0.58, 0.24], [0.8, 0.13]];
+      for (let j = 0; j < n; j++) {
+        const i = order[j], q = R();
+        let x, y;
+        if (q < 0.4) { x = R(); y = 0; }
+        else if (q < 0.9) { const tw = twigs[(R() * 3) | 0], d = R() * tw[1], sd = R() < 0.5 ? -1 : 1; x = tw[0] + d * 0.5; y = sd * d * 0.866; }
+        else { x = 0.1732; y = (R() - 0.5) * 0.2; } // one side of a small hexagon at the centre
+        lx[i] = x + (R() - 0.5) * 0.014; ly[i] = y + (R() - 0.5) * 0.014; lz[i] = j % 6; colr[i] = x > 0.9 ? 0 : R() < 0.6 ? 2 : 3;
+      }
+    } else if (c.type === 'star') {
+      // kind 0: the star itself; kind 1: glints around it that fade in and out.
+      for (let j = 0; j < n; j++) {
+        const i = order[j];
+        if (R() < 0.74) { const p = starPoint(R); kind[i] = 0; lx[i] = p[0]; ly[i] = p[1]; colr[i] = R() < 0.7 ? 0 : 2; }
+        else { kind[i] = 1; lx[i] = R() * Math.PI * 2; ly[i] = 1.05 + R() * 0.75; lz[i] = R() * 6.283; colr[i] = R() < 0.5 ? 2 : 3; }
       }
     }
   }
@@ -388,6 +473,66 @@
       const pulse = Math.exp(-phase * 9) + (phase > 0.28 ? 0.55 * Math.exp(-(phase - 0.28) * 12) : 0);
       const sc = Sz * (1 + 0.06 * pulse + vEnv * 0.03);
       for (let j = 0; j < n; j++) { const i = order[j]; tx[i] = b.cx + lx[i] * sc; ty[i] = b.cy - (ly[i] - 0.12) * sc; }
+    } else if (cue.type === 'tree') {
+      const Sz = Math.min(b.h * 0.48, b.w * 0.56), sway = Math.sin(t * 0.7) * 0.025;
+      for (let j = 0; j < n; j++) {
+        const i = order[j];
+        let x = lx[i] + sway * (1 - ly[i]) * 0.5, y = ly[i];
+        if (kind[i] === 1) dsc[i] = 0.75 + 0.55 * Math.sin(t * 2.6 + lz[i]) + vEnv * 0.3;
+        else if (kind[i] === 2) { const k = 1 + vEnv * 0.3 + 0.06 * Math.sin(t * 3.1); x = lx[i] * k + sway; y = -0.84 + (ly[i] + 0.84) * k; }
+        tx[i] = b.cx + x * Sz;
+        ty[i] = b.cy + y * Sz;
+      }
+    } else if (cue.type === 'gift' || cue.type === 'gifts') {
+      const one = ringsK === 1, rows = one ? 1 : 2, cols = one ? 1 : gridCols;
+      const cw = b.w / cols, chh = b.h / rows;
+      const base = (one ? Math.min(b.w * 0.34, b.h * 0.36) : Math.min(cw * 0.3, chh * 0.3)) * (cue.open ? 0.78 : 1); // an open lid needs room above
+      const lift = cue.open ? Math.min(1, Math.max(0, (tau - 0.9) / 1.6)) : 0, up = lift * lift * (3 - 2 * lift);
+      for (let j = 0; j < n; j++) {
+        const i = order[j], k = lz[i] | 0;
+        const cx = b.x + ((k % cols) + 0.5) * cw, cy = b.y + (((k / cols) | 0) + 0.5) * chh + base * (cue.open ? 0.5 : 0.12);
+        const sc = base * (1 + 0.035 * Math.sin(t * 1.6 + k * 1.37) + vEnv * 0.04);
+        let x = lx[i], y = ly[i];
+        if (kind[i] === 4) { // sparks rising out of the open box
+          const u = (ly[i] + tau * spd[i]) % 1, show = up * Math.min(1, u * 6) * (1 - u);
+          x = lx[i] * (0.25 + u * 1.5) + 0.12 * Math.sin(t * 2 + lx[i] * 9);
+          y = -0.45 - u * 2.3;
+          dsc[i] = Math.max(0.02, show * 1.5);
+        } else if (up && (kind[i] === 1 || kind[i] === 3)) { // the lid and the bow swing open
+          const a = -0.42 * up, px0 = x + 1.12, py0 = y + 0.4;
+          x = -1.12 + px0 * Math.cos(a) - py0 * Math.sin(a);
+          y = -0.4 + px0 * Math.sin(a) + py0 * Math.cos(a) - 0.22 * up;
+        }
+        tx[i] = cx + x * sc;
+        ty[i] = cy + y * sc;
+      }
+    } else if (cue.type === 'snow') {
+      const top = -20, span = Math.max(b.y + b.h, H * 0.72) + 50;
+      for (let j = 0; j < n; j++) {
+        const i = order[j], u = (ly[i] + tau * spd[i]) % 1;
+        tx[i] = lx[i] * W + Math.sin(t * 0.55 + ph[i] * 6.283) * 22 * lz[i];
+        ty[i] = top + u * span;
+        dsc[i] = Math.max(0.02, Math.min(1, u * 9, (1 - u) * 7)) * (0.55 + 0.5 * lz[i]); // fade at both ends hides the jump back to the top
+      }
+    } else if (cue.type === 'flake') {
+      const R = Math.min(b.w, b.h) * 0.46 * (1 + vEnv * 0.05), rot = tau * 0.09 - Math.PI / 2;
+      for (let j = 0; j < n; j++) {
+        const i = order[j], a = rot + (lz[i] * Math.PI) / 3, ca = Math.cos(a), sa = Math.sin(a);
+        tx[i] = b.cx + (lx[i] * ca - ly[i] * sa) * R;
+        ty[i] = b.cy + (lx[i] * sa + ly[i] * ca) * R;
+      }
+    } else if (cue.type === 'star') {
+      const R = Math.min(b.w, b.h) * 0.3, k = 1 + vEnv * 0.1 + 0.03 * Math.sin(t * 2.2), rot = Math.sin(t * 0.45) * 0.1;
+      const cr = Math.cos(rot), sr = Math.sin(rot);
+      for (let j = 0; j < n; j++) {
+        const i = order[j];
+        if (kind[i] === 0) { tx[i] = b.cx + (lx[i] * cr - ly[i] * sr) * R * k; ty[i] = b.cy + (lx[i] * sr + ly[i] * cr) * R * k; }
+        else {
+          const tw = 0.5 + 0.5 * Math.sin(t * 1.9 + lz[i]), r = R * (ly[i] + 0.12 * tw);
+          tx[i] = b.cx + Math.cos(lx[i] + t * 0.05) * r; ty[i] = b.cy + Math.sin(lx[i] + t * 0.05) * r;
+          dsc[i] = 0.15 + 0.85 * tw * tw;
+        }
+      }
     }
   }
 
@@ -730,9 +875,32 @@
     }
   }
 
+  /* ================= a real recording: one file in an <audio> element, no synthesizer ================= */
+  let media = null, mediaOk = false;
+  const mClock = { ct: -1, at: 0 };
+  function getMedia() {
+    const url = REC().url;
+    if (!media || media.dataset.url !== url) {
+      if (media) media.pause();
+      media = new Audio();
+      media.preload = 'auto';
+      media.dataset.url = url;
+      media.src = url;
+      media.addEventListener('ended', () => { if (state === 'playing' && REC()) finish(); });
+    }
+    return media;
+  }
+  // currentTime only moves every so often in some browsers; fill in between its steps.
+  function mediaTime() {
+    const ct = media.currentTime, now = performance.now();
+    if (ct !== mClock.ct) { mClock.ct = ct; mClock.at = now; }
+    if (media.paused || media.seeking || media.readyState < 3) return ct;
+    return ct + Math.min(0.25, (now - mClock.at) / 1000);
+  }
+
   /* ================= sequence ================= */
   const clock = () => (actx ? actx.currentTime : performance.now() / 1000);
-  const narrTime = () => (tl ? clock() - narrStart : -1);
+  const narrTime = () => (!tl ? -1 : REC() && mediaOk ? mediaTime() : clock() - narrStart);
   function fmt(s) { s = Math.max(0, Math.floor(s)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; }
   function chaptersOf(t) {
     const out = [];
@@ -796,6 +964,18 @@
 
   async function start(from) {
     if (state === 'loading') return;
+    if (REC()) { // the recording brings its own lead-in and its own music
+      if (typeof from !== 'number') from = 0;
+      state = 'loading';
+      playBtn.disabled = replayBtn.disabled = swapBtn.disabled = swapLangBtn.disabled = true;
+      playLabel.textContent = S().ready;
+      const m = getMedia();
+      let ok = true;
+      try { m.currentTime = Math.max(0, from); } catch (e) { /* not seekable yet; begin() tries again */ }
+      try { await m.play(); } catch (e) { ok = false; } // called inside the tap
+      begin(ok, from);
+      return;
+    }
     if (typeof from !== 'number') from = -LEAD;
     try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { /* not supported */ }
     ensureAudio();
@@ -814,15 +994,18 @@
     const g = gen;
     tl = V().timeline;
     voiceReady = ok;
+    const rec = REC();
+    mediaOk = !!rec && ok;
     teardownMusic(music);
     music = null;
     stopVoice();
+    if (media && !mediaOk) media.pause();
     state = 'playing';
     intro.hidden = true; outro.hidden = true;
     capBox.hidden = false; transport.hidden = false; progress.hidden = false;
-    noteEl.textContent = !actx ? S().noSound : ok ? '' : S().captionsOnly;
+    noteEl.textContent = rec ? (ok ? '' : S().captionsOnly) : !actx ? S().noSound : ok ? '' : S().captionsOnly;
     noteEl.hidden = !noteEl.textContent;
-    pauseBtn.hidden = !actx;
+    pauseBtn.hidden = rec ? !ok : !actx;
     pauseBtn.classList.remove('paused');
     pauseBtn.setAttribute('aria-label', S().pause);
 
@@ -842,12 +1025,20 @@
     const t0 = clock(), startAt = t0 + 0.12;
     narrStart = startAt - from;
     musicEnd = narrStart + tl.duration + 12;
-    if (actx) {
-      music = buildMusic();
-      duck(music.bus.gain, t0, narrStart, tl, from);
-      startScheduler(t0 + 0.06, g);
+    if (rec) {
+      if (mediaOk) {
+        const at = Math.max(0, from);
+        if (Math.abs(media.currentTime - at) > 0.25) { try { media.currentTime = at; } catch (e) { /* stays where it is */ } }
+        if (media.paused) media.play().catch(() => {});
+      }
+    } else {
+      if (actx) {
+        music = buildMusic();
+        duck(music.bus.gain, t0, narrStart, tl, from);
+        startScheduler(t0 + 0.06, g);
+      }
+      if (ok) playSegments(from, g);
     }
-    if (ok) playSegments(from, g);
     setCaption(lastCap, true);
     markLine(lastLine ? lastLine.idx : -1);
     if (lastChapter >= 0) showChapter(lastChapter, false);
@@ -860,6 +1051,7 @@
 
   function finish() {
     state = 'ended';
+    if (media) media.pause();
     capBox.hidden = true; transport.hidden = true; progress.hidden = true; chapterCard.hidden = true;
     renderOutro();
     outro.hidden = false;
@@ -871,6 +1063,7 @@
   }
 
   function playFrom(from) {
+    if (REC()) { if (state === 'rest' || state === 'loading' || !mediaOk) start(from); else begin(true, from); return; }
     if (state === 'rest' || state === 'loading' || !actx) { start(from); return; }
     const go = () => {
       if (voiceReady) loadSeg(segAt(Math.max(0, from))).then(() => begin(true, from), () => begin(false, from));
@@ -885,15 +1078,17 @@
     if (nx) playFrom(Math.max(0, nx.start - 0.3));
   }
   async function togglePause() {
-    if (!actx) return;
+    const rec = REC() && mediaOk;
+    if (!rec && (REC() || !actx)) return;
     if (state === 'playing') {
       state = 'paused';
       pauseBtn.classList.add('paused');
       pauseBtn.setAttribute('aria-label', S().resume);
       releaseWake();
-      try { await actx.suspend(); } catch (e) { /* ignore */ }
+      if (rec) media.pause();
+      else { try { await actx.suspend(); } catch (e) { /* ignore */ } }
     } else if (state === 'paused') {
-      try { await actx.resume(); } catch (e) { /* ignore */ }
+      try { await (rec ? media.play() : actx.resume()); } catch (e) { /* ignore */ }
       state = 'playing';
       pauseBtn.classList.remove('paused');
       pauseBtn.setAttribute('aria-label', S().pause);
@@ -947,6 +1142,7 @@
     pauseBtn.setAttribute('aria-label', s.pause);
     nextBtn.setAttribute('aria-label', s.next);
     $('chord-label').textContent = s.chord;
+    $('chord-label').parentNode.hidden = !!REC(); // no synthesizer, no chords to name
     tcEl.textContent = `0:00 / ${fmt(V().timeline.duration)}`;
   }
   function renderOutro() {
@@ -980,13 +1176,18 @@
       return a;
     };
     const credits = el('div', 'credits');
-    credits.append(credit(s.voiceLabel, s.voiceTitle, fill(s.voiceText, { n: V().timeline.lines.length }), (dl) => {
-      spec(dl, s.specModel, 'Kokoro-82M, Apache 2.0');
-      spec(dl, s.specVoices, L().order.map((v) => L().voices[v].label).join(' · '));
+    const rec = REC();
+    credits.append(credit(s.voiceLabel, rec ? s.recTitle : s.voiceTitle, rec ? t.voice_note || s.recText : fill(s.voiceText, { n: V().timeline.lines.length }), (dl) => {
+      if (rec) spec(dl, s.specSource, s.specRecording);
+      else {
+        spec(dl, s.specModel, 'Kokoro-82M, Apache 2.0');
+        spec(dl, s.specVoices, L().order.map((v) => L().voices[v].label).join(' · '));
+      }
       spec(dl, s.specLength, L().order.map((v) => fmt(L().voices[v].timeline.duration)).join(' · '));
     }));
     const moods = [...new Set(V().timeline.lines.filter((l) => l.music).map((l) => l.music))];
-    credits.append(credit(s.musicLabel, s.musicTitle, s.musicText, (dl) => {
+    if (rec) credits.append(credit(s.musicLabel, s.recMusicTitle, t.music_note || s.recMusicText, () => {}));
+    else credits.append(credit(s.musicLabel, s.musicTitle, s.musicText, (dl) => {
       spec(dl, s.specTempo, '72 BPM');
       moods.forEach((m) => spec(dl, s.moods[m] || m, (MOODS[m] || MOODS.warm).prog.map((c) => c.name).join(' · ')));
     }));
@@ -1081,21 +1282,22 @@
     const dt = Math.min(3, Math.max(0.2, rawDt / 16.667));
     if (rawDt > 0 && rawDt < 250) fpsAvg += (1000 / rawDt - fpsAvg) * 0.05;
     const t = now / 1000;
-    let lv = 0;
-    if (ana.node && state === 'playing') {
+    let lv = 0, ve = 0;
+    if (ana.node && state === 'playing' && !(tl && tl.lvl)) {
       ana.node.getFloatTimeDomainData(ana.buf);
       let s = 0;
       for (let i = 0; i < ana.buf.length; i++) s += ana.buf[i] * ana.buf[i];
       lv = Math.min(1, Math.sqrt(s / ana.buf.length) * 5);
     }
-    level += (lv - level) * 0.1;
-    let ve = 0;
     if (tl && state === 'playing') {
-      const nt = narrTime();
-      const ch = nt >= 0 ? tl.env.charAt(Math.floor(nt * tl.envFps)) : '';
+      const nt = narrTime(), k = Math.floor(nt * tl.envFps);
+      const ch = nt >= 0 ? tl.env.charAt(k) : '';
       if (ch) ve = parseInt(ch, 36) / 35;
+      const lc = nt >= 0 && tl.lvl ? tl.lvl.charAt(k) : ''; // a recording brings its own loudness curve
+      if (lc) lv = parseInt(lc, 36) / 35;
       sequence(nt);
     }
+    level += (lv - level) * 0.1;
     vEnv += (ve - vEnv) * 0.3;
     energy = Math.max(vEnv * 0.85, level * 0.9);
     if (FRAC[cue.type]) dynTargets(t);

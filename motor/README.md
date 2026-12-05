@@ -13,6 +13,7 @@ bash motor/setup.sh                                   # una vez por entorno: paq
 python3 motor/build.py motor/shows/<nombre>           # genera /<slug>/ y actualiza la portada
 python3 motor/build.py motor/shows/<nombre> --single  # además, una copia en un solo archivo para compartir
 python3 motor/build.py --landing                      # solo regenera la portada desde motor/site.json
+python3 motor/align.py motor/shows/<nombre>           # solo con una grabación propia: empareja el guion con el audio
 ```
 
 La voz se sintetiza frase a frase y se guarda en caché (`motor/.cache/`, que git ignora), así que al retocar un guion solo se vuelven a generar las frases cambiadas.
@@ -22,10 +23,11 @@ La voz se sintetiza frase a frase y se guarda en caché (`motor/.cache/`, que gi
 ```
 motor/
   build.py          el constructor
+  align.py          empareja un guion con una grabación (solo para presentaciones con audio propio)
   setup.sh          prepara el entorno
   site.json         portada: título, lema y lista de presentaciones
   engine/           el reproductor: page.html, player.js, player.css, landing.html
-  lib/              guion.py (formato), voice.py (voz), timing.py, images.py, landing.py
+  lib/              guion.py (formato), voice.py (voz), recorded.py (grabaciones), timing.py, images.py, landing.py
   shows/<nombre>/   una presentación: show.json, guion.<idioma>.md e imágenes
   extras/blender/   scripts de ejemplo para renders con Blender
 ```
@@ -49,6 +51,7 @@ motor/
 - `languages`: un guion por idioma y las voces de cada uno. El primero es el idioma por defecto; el reproductor elige el del navegador si está disponible y muestra un selector.
 - `images`: nombre → archivo. Se usan en el guion con `[@image nombre]` y salen en las notas.
 - `speed`: velocidad de la voz (1.0 es la normal).
+- `listed`: con `false`, la presentación se publica en su dirección pero no sale en la portada y pide a los buscadores que no la indexen.
 
 ## El guion: `guion.<idioma>.md`
 
@@ -87,13 +90,34 @@ Reglas:
 - **Pausas:** `<pause 1.2>` al final de la línea (segundos). Por defecto 0,45 s entre frases y 1,5 s antes de un capítulo nuevo.
 - **Comentarios:** líneas que empiezan por `//`.
 
-Formas disponibles: `@drift` (dispersión libre), `@wave` (onda que sigue la música), `@ring` (anillos que laten con la voz), `@sphere` (esfera que gira), `@layers` (red neuronal con señales), `@many` (muchos anillos a la vez), `@compass` (brújula cuya aguja oscila y se asienta; `@compass 0.3` la deja desviada 0,3 radianes) y `@heart` (corazón que late a 72 pulsaciones).
+Formas disponibles: `@drift` (dispersión libre), `@wave` (onda que sigue la música), `@ring` (anillos que laten con la voz), `@sphere` (esfera que gira), `@layers` (red neuronal con señales), `@many` (muchos anillos a la vez), `@compass` (brújula cuya aguja oscila y se asienta; `@compass 0.3` la deja desviada 0,3 radianes), `@heart` (corazón que late a 72 pulsaciones), `@star` (estrella con destellos), `@tree` (árbol de Navidad con luces), `@gift` (un regalo; `@gift open` lo abre y salen chispas), `@gifts` (muchos regalos), `@snow` (nieve que cae) y `@flake` (un copo de nieve que gira).
 
 Consejos:
 
 - Deja a cada imagen una línea entera (unos 4 segundos o más): tarda 1,5 s en aparecer.
 - Frases de 8 a 25 palabras funcionan mejor que párrafos.
 - Palabras cortas en las partículas (1 a 12 caracteres) se leen mejor, sobre todo en el móvil.
+
+## Con una grabación propia
+
+Una presentación puede usar una grabación real (un relato, una meditación, con o sin música de fondo) en lugar de la voz sintética. La grabación suena tal cual, el sintetizador se queda apagado y las partículas siguen el volumen real del audio.
+
+```json
+{
+  "slug": "regalo-navidad",
+  "languages": {
+    "es": { "script": "guion.es.md", "audio": "relato.mp3", "label": "Original" }
+  },
+  "listed": false
+}
+```
+
+1. Guarda la grabación en la carpeta de la presentación. Mejor en MP3 (unos 128 kb/s): se publica tal cual. Otros formatos se convierten a MP3 al construir, pero un WAV largo pesa demasiado para el repositorio.
+2. Escribe el guion con el texto **tal como se dice en la grabación**, una frase o grupo de frases por línea, con sus capítulos e indicaciones. No hace falta poner tiempos.
+3. `bash motor/setup.sh --align` (una vez por entorno; descarga un reconocedor de voz de unos 490 MB) y `python3 motor/align.py motor/shows/<nombre>`. Escucha la grabación, la empareja palabra por palabra con el guion y escribe `tiempos.<idioma>.json`. Al terminar dice cuántas palabras oyó; las que no oye las coloca por interpolación.
+4. `python3 motor/build.py motor/shows/<nombre>`. Si después cambias el texto de alguna frase, el constructor pide repetir el paso 3; cambiar solo las indicaciones (`[...]`, `{...}`) o los capítulos no lo requiere.
+
+Diferencias con una presentación de voz sintética: no se usan `voices`, `speed`, los ambientes de los capítulos, `<pause>` ni `[[pantalla|voz]]`; las indicaciones a mitad de línea caen justo en la palabra que las sigue; no hay copia en un solo archivo (`--single`); y en la cabecera del guion se pueden poner `voice_note` y `music_note` para cambiar los textos de «Voz» y «Música» de las notas. Un mismo `show.json` puede mezclar idiomas grabados y sintéticos.
 
 ## Voces
 
@@ -107,7 +131,7 @@ El modelo es [Kokoro-82M](https://github.com/thewh1teagle/kokoro-onnx) (pesos ab
 ## Lo que genera
 
 - `/<slug>/index.html`: la página, con el reproductor y los datos incluidos.
-- `/<slug>/audio/`: la narración en MP3, un archivo por capítulo y voz. El reproductor descodifica un capítulo cada vez para no agotar la memoria del móvil.
+- `/<slug>/audio/`: la narración en MP3, un archivo por capítulo y voz. El reproductor descodifica un capítulo cada vez para no agotar la memoria del móvil. Con una grabación propia es un solo archivo (`<idioma>.mp3`) que el navegador va descargando mientras suena.
 - `/<slug>/img/`: las imágenes.
 - `/<slug>/<slug>.html` (con `--single`): copia en un solo archivo, con una voz por idioma, enlazada desde las notas.
 - Una entrada en la portada (`/index.html`), desde `motor/site.json`.

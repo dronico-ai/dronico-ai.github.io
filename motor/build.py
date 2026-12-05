@@ -6,6 +6,7 @@
     python3 motor/build.py --landing                     # only rebuild the landing page
 
 Run motor/setup.sh once per fresh workspace first. See motor/README.md.
+A language with "audio" in show.json uses that recording instead of the speech model (run motor/align.py first).
 """
 import argparse
 import base64
@@ -25,7 +26,7 @@ sys.path.insert(0, str(MOTOR / "lib"))
 import guion  # noqa: E402
 import images as imagesmod  # noqa: E402
 import landing  # noqa: E402
-from voice import Voices, label_of, narrate, write_segments  # noqa: E402
+import recorded  # noqa: E402
 
 LANG_TAG = {"en": "EN", "es": "ES", "fr": "FR", "it": "IT", "pt": "PT"}
 
@@ -51,11 +52,13 @@ def split_texts(meta):
     return texts
 
 
-def render_page(show, lang0, base_url, og_image):
+def render_page(show, lang0, base_url, og_image, listed=True):
     t = show["langs"][lang0]["texts"]
     esc = lambda s: html.escape(str(s or ""), quote=True)
     page = (ENGINE / "page.html").read_text(encoding="utf-8")
     og = f'<meta property="og:image" content="{esc(og_image)}">' if og_image else ""
+    if not listed:
+        og += '<meta name="robots" content="noindex">'
     small = {"{{lang}}": lang0, "{{title}}": esc(t["title"]),
              "{{description}}": esc(t.get("description") or t.get("lede")), "{{og_image}}": og}
     for k, v in small.items():
@@ -94,9 +97,13 @@ def build(show_dir, single=False, update_landing=True):
         img_bytes[key] = data
         print(f"  image {key}: {info['w']}x{info['h']}")
 
-    voices = Voices(CACHE / "models", CACHE / "tts")
-    avail = voices.available()
-    langs, first_audio = {}, {}
+    listed = cfg.get("listed", True)
+    voices = avail = None
+    if any("voices" in lc for lc in cfg["languages"].values()):  # the speech model is only loaded if some language needs it
+        from voice import Voices, label_of, narrate, write_segments
+        voices = Voices(CACHE / "models", CACHE / "tts")
+        avail = voices.available()
+    langs, first_audio, has_recording = {}, {}, False
     for lang, lc in cfg["languages"].items():
         try:
             parsed = guion.parse(show_dir / lc["script"])
@@ -105,6 +112,18 @@ def build(show_dir, single=False, update_landing=True):
         missing = guion.image_refs(parsed) - imgs.keys()
         if missing:
             fail(f"{lc['script']} uses images not listed in show.json: {', '.join(sorted(missing))}")
+        if lc.get("audio"):  # a real recording: played as it is, no synthesized voice or music
+            has_recording = True
+            try:
+                times = recorded.load_times(show_dir / f"tiempos.{lang}.json", parsed["lines"])
+                tl = recorded.timeline(parsed["lines"], times, recorded.decode(show_dir / lc["audio"]))
+            except recorded.RecordedError as e:
+                fail(str(e))
+            recorded.write_track(show_dir / lc["audio"], audio_dir / f"{lang}.mp3")
+            langs[lang] = {"texts": split_texts(parsed["meta"]), "order": ["rec"], "voices": {"rec": {
+                "label": lc.get("label", "Original"), "timeline": tl, "segs": [], "track": {"url": f"audio/{lang}.mp3"}}}}
+            print(f"  [{lang}] {len(parsed['lines'])} lines, recording {lc['audio']}: {tl['duration']:.1f}s")
+            continue
         order = lc["voices"]
         bad = [v for v in order if v not in avail]
         if bad:
@@ -125,7 +144,10 @@ def build(show_dir, single=False, update_landing=True):
             "single": f"{slug}.html" if single else None}
     key0 = cfg.get("landing_image") or next(iter(imgs), None)
     og = f"{site['base_url']}/{slug}/img/{key0}.jpg" if key0 else ""
-    (out / "index.html").write_text(render_page(show, lang0, site["base_url"], og), encoding="utf-8")
+    if single and has_recording:
+        print("  no single-file copy: a recording is too big to embed")
+        single, show["single"] = False, None
+    (out / "index.html").write_text(render_page(show, lang0, site["base_url"], og, listed), encoding="utf-8")
 
     if single:
         # One voice per language, lighter audio and images, everything embedded.
@@ -142,13 +164,15 @@ def build(show_dir, single=False, update_landing=True):
         for key in solo["images"]:
             data, _ = imagesmod.process(show_dir / cfg["images"][key], max_size=720, quality=80)
             solo["images"][key]["src"] = "data:image/jpeg;base64," + base64.b64encode(data).decode()
-        page = render_page(solo, lang0, site["base_url"], og)
+        page = render_page(solo, lang0, site["base_url"], og, listed)
         (out / f"{slug}.html").write_text(page, encoding="utf-8")
         print(f"  single file: {slug}.html ({len(page.encode()) / 2**20:.2f} MiB)")
     elif (out / f"{slug}.html").exists():
         (out / f"{slug}.html").unlink()
 
-    if update_landing:
+    if update_landing and not listed:
+        print('  not on the landing page ("listed": false in show.json)')
+    elif update_landing:
         t = langs[lang0]["texts"]
         tags = " / ".join(LANG_TAG.get(l, l.upper()) for l in cfg["languages"])
         meta = t.get("eyebrow", "") + (f" · {tags}" if len(cfg["languages"]) > 1 else "")
