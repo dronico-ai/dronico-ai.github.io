@@ -120,6 +120,10 @@ Una presentación puede usar una grabación real (un relato, una meditación, co
 
 Diferencias con una presentación de voz sintética: no se usan `voices`, `speed`, los ambientes de los capítulos, `<pause>` ni `[[pantalla|voz]]`; las indicaciones a mitad de línea caen justo en la palabra que las sigue; no hay copia en un solo archivo (`--single`); y en la cabecera del guion se pueden poner `voice_note` y `music_note` para cambiar los textos de «Voz» y «Música» de las notas. Un mismo `show.json` puede mezclar idiomas grabados y sintéticos.
 
+## El reproductor
+
+Durante la reproducción hay botones de pausa y capítulo siguiente y, a la derecha, **CC** (quita o pone los subtítulos; la elección se recuerda en ese dispositivo y la luz ocupa el hueco que dejan) y **pantalla completa** (solo donde el navegador lo permite: en el iPhone no existe y el botón no aparece). Con el móvil apaisado el escenario ocupa la pantalla entera y los subtítulos se reducen a un par de líneas.
+
 ## Voces
 
 El modelo es [Kokoro-82M](https://github.com/thewh1teagle/kokoro-onnx) (pesos abiertos, Apache 2.0), que corre en CPU.
