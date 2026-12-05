@@ -13,7 +13,8 @@ import pathlib
 import re
 
 MOODS = ("warm", "inward", "hush", "resolve")
-SHAPES = ("drift", "wave", "ring", "sphere", "layers", "many", "compass", "heart", "image")
+SHAPES = ("drift", "wave", "ring", "sphere", "layers", "many", "compass", "heart",
+          "tree", "gift", "gifts", "snow", "flake", "star", "image")
 DEFAULT_GAP = 0.45
 CHAPTER_GAP = 1.5
 TOKEN = re.compile(r"\[\[([^\]|]+)\|([^\]]+)\]\]|\{([^}]*)\}")
@@ -38,6 +39,10 @@ def parse_cue(s, where):
         if len(parts) < 2:
             raise GuionError(f"{where}: @image needs the image name, e.g. [@image portrait]")
         return {"type": "image", "src": parts[1]}
+    if name == "gift" and len(parts) > 1:
+        if parts[1].lower() != "open":
+            raise GuionError(f"{where}: @gift only takes 'open', as in [@gift open]")
+        return {"type": "gift", "open": True}
     if name == "compass" and len(parts) > 1:
         try:
             return {"type": "compass", "off": float(parts[1])}

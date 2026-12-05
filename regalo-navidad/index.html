@@ -1,0 +1,1584 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Regalo de Navidad</title>
+<meta name="description" content="Una meditación para mirar la vida como los regalos que esperan bajo el árbol. La voz y la música son las de la grabación original; la luz las sigue.">
+<meta property="og:title" content="Regalo de Navidad">
+<meta property="og:description" content="Una meditación para mirar la vida como los regalos que esperan bajo el árbol. La voz y la música son las de la grabación original; la luz las sigue.">
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Martian+Mono:wght@400;500&display=swap">
+<style>
+/* Motor player styles. Single dark theme by choice: a screening room for points of light.
+   Palette from the renders' lighting: warm key (amber, ember), cool rim (moon). */
+:root {
+  color-scheme: dark;
+  --ink: #0a0c12;
+  --ink-2: #121724;
+  --line: #273047;
+  --paper: #ede6dc;
+  --paper-2: #c9c0b5;
+  --moon: #a9b8d8;
+  --clay: #948274;
+  --ember: #ff8a4c;
+  --amber: #ffc98f;
+  --on-amber: #24160a;
+  --display: "Bricolage Grotesque", "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  --body: "Atkinson Hyperlegible", Verdana, "Segoe UI", system-ui, sans-serif;
+  --mono: "Martian Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+[hidden] { display: none !important; }
+html, body { background: var(--ink); }
+body {
+  margin: 0; color: var(--paper); font-family: var(--body); font-size: 16px; line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+img { max-width: 100%; }
+
+/* ---------- stage ---------- */
+.stage {
+  position: relative; height: 92vh; height: min(92svh, 920px); min-height: 560px;
+  overflow: hidden; isolation: isolate;
+  background: radial-gradient(110% 75% at 50% 30%, #182036 0%, #0f1320 48%, var(--ink) 100%);
+}
+#field { position: absolute; inset: 0; width: 100%; height: 100%; display: block; z-index: 0; }
+.render-view {
+  position: absolute; z-index: 1; left: 0; top: 0; width: 10px; height: 10px; max-width: none;
+  opacity: 0; transition: opacity 1.2s ease; pointer-events: none;
+  -webkit-mask-image: radial-gradient(circle at 50% 48%, #000 52%, transparent 71%);
+  mask-image: radial-gradient(circle at 50% 48%, #000 52%, transparent 71%);
+}
+.render-view.on { opacity: .92; }
+.progress { position: absolute; z-index: 3; left: 0; right: 0; top: 0; height: 2px; background: rgba(169, 184, 216, .16); }
+.progress span { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--ember), var(--amber)); }
+.chapter-card {
+  position: absolute; z-index: 3; top: 16px; left: max(16px, 4vw); right: max(16px, 4vw);
+  display: grid; gap: 2px; pointer-events: none; transition: opacity .5s ease;
+}
+.chapter-name { margin: 0; font-family: var(--display); font-weight: 700; font-size: 19px; line-height: 1.2; color: var(--paper); transition: color 1.2s ease; }
+.chapter-card.fresh .chapter-name { color: var(--amber); }
+
+.panel {
+  position: absolute; z-index: 2; left: 0; right: 0; bottom: 0;
+  padding-inline: max(16px, 5vw); padding-block: 88px 32px;
+  background: linear-gradient(180deg, rgba(10, 12, 18, 0) 0%, rgba(10, 12, 18, .8) 34%, rgba(10, 12, 18, .95) 100%);
+}
+.panel-inner { max-width: 36rem; display: grid; gap: 14px; }
+.eyebrow { margin: 0; font-family: var(--mono); font-size: 11px; line-height: 1.5; letter-spacing: .09em; text-transform: uppercase; color: var(--moon); }
+.panel h1, .panel h2 {
+  margin: 0; font-family: var(--display); font-weight: 800; font-size: clamp(44px, 10vw, 84px);
+  line-height: .92; letter-spacing: -.025em; text-wrap: balance; color: var(--paper);
+}
+.lede { margin: 0; max-width: 42ch; font-size: 17px; color: var(--paper-2); }
+.pickers { display: flex; flex-wrap: wrap; gap: 10px 28px; }
+.picker { border: 0; margin: 0; padding: 0; min-width: 0; }
+.picker legend { padding: 0; margin-bottom: 8px; font-size: 15px; color: var(--paper-2); }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { position: relative; cursor: pointer; }
+.chip input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+.chip span {
+  display: inline-block; padding: 8px 16px; border: 1px solid var(--line); border-radius: 999px;
+  font-family: var(--display); font-weight: 600; font-size: 15px; color: var(--paper-2);
+  transition: border-color .15s, color .15s, background-color .15s;
+}
+.chip input:checked + span { border-color: var(--amber); color: var(--amber); background: rgba(255, 201, 143, .08); }
+.chip input:focus-visible + span { outline: 2px solid var(--paper); outline-offset: 2px; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-top: 4px; }
+.btn {
+  display: inline-flex; align-items: center; gap: 10px; border: 0; border-radius: 999px;
+  padding: 13px 22px 13px 18px; background: var(--amber); color: var(--on-amber);
+  font-family: var(--display); font-weight: 700; font-size: 17px; line-height: 1.2; cursor: pointer;
+  transition: background-color .15s, transform .15s;
+}
+.btn:hover { background: #ffd8ad; }
+.btn:active { transform: translateY(1px); }
+.btn:focus-visible { outline: 2px solid var(--paper); outline-offset: 3px; }
+.btn[disabled] { opacity: .7; cursor: progress; }
+.btn-ghost { background: transparent; color: var(--paper); border: 1px solid var(--line); padding: 12px 18px; }
+.btn-ghost:hover { background: rgba(237, 230, 220, .06); }
+.tri { width: 0; height: 0; border-left: 11px solid currentColor; border-top: 7px solid transparent; border-bottom: 7px solid transparent; }
+.quiet-link { color: var(--moon); font-size: 15px; text-decoration: underline; text-decoration-color: rgba(169, 184, 216, .4); text-underline-offset: 4px; }
+.quiet-link:hover { color: var(--paper); }
+.quiet-link:focus-visible { outline: 2px solid var(--paper); outline-offset: 3px; border-radius: 2px; }
+
+.captions {
+  position: absolute; z-index: 2; left: 0; right: 0; bottom: 70px;
+  padding-inline: max(16px, 6vw); display: flex; justify-content: center; pointer-events: none;
+}
+.caption {
+  margin: 0; max-width: 30ch; text-align: center; font-family: var(--body); font-weight: 700;
+  font-size: clamp(20px, 5vw, 31px); line-height: 1.28; text-wrap: balance; color: var(--paper);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .9), 0 4px 24px rgba(0, 0, 0, .75);
+  transition: opacity .22s ease, transform .22s ease;
+}
+.caption.swap { opacity: 0; transform: translateY(6px); }
+
+.transport {
+  position: absolute; z-index: 3; left: 0; right: 0; bottom: 0; display: flex; align-items: center; gap: 12px;
+  padding-inline: max(16px, 4vw); padding-block: 10px 14px; font-family: var(--mono); font-size: 12px; color: var(--moon);
+}
+.t-btn {
+  flex: none; width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--line);
+  background: rgba(18, 23, 36, .75); color: var(--paper); display: grid; place-items: center; cursor: pointer; padding: 0;
+}
+.t-btn:hover { border-color: var(--moon); }
+.t-btn:focus-visible { outline: 2px solid var(--paper); outline-offset: 2px; }
+.t-btn[disabled] { opacity: .4; cursor: default; }
+.ico { display: block; width: 10px; height: 12px; border-left: 3px solid currentColor; border-right: 3px solid currentColor; }
+.t-btn.paused .ico {
+  width: 0; height: 0; border-right: 0; border-left: 11px solid currentColor;
+  border-top: 7px solid transparent; border-bottom: 7px solid transparent; margin-left: 3px;
+}
+.ico-next {
+  position: relative; display: block; width: 0; height: 0; margin-right: 3px;
+  border-left: 9px solid currentColor; border-top: 6px solid transparent; border-bottom: 6px solid transparent;
+}
+.ico-next::after { content: ""; position: absolute; left: 0; top: -6px; width: 2.5px; height: 12px; background: currentColor; }
+.tc { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.t-note { font-family: var(--body); font-size: 13px; color: var(--paper-2); }
+.chord-wrap { margin-left: auto; white-space: nowrap; }
+.chord-label { color: var(--clay); }
+.chord { color: var(--amber); font-variant-numeric: tabular-nums; }
+
+/* ---------- liner notes ---------- */
+.notes {
+  max-width: 1080px; margin-inline: auto; padding-inline: max(16px, 5vw); padding-block: 64px 80px;
+  display: grid; gap: 56px;
+}
+.notes-head { display: grid; gap: 12px; max-width: 62ch; }
+.notes h2 { margin: 0; font-family: var(--display); font-weight: 800; font-size: clamp(30px, 5.5vw, 48px); line-height: 1; letter-spacing: -.02em; text-wrap: balance; }
+.notes-head p:not(.eyebrow) { margin: 0; color: var(--paper-2); }
+.credits { display: grid; grid-template-columns: minmax(0, 1fr); gap: 36px; }
+@media (min-width: 880px) { .credits { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 36px 40px; } }
+.credit { display: grid; gap: 10px; align-content: start; padding-top: 16px; border-top: 1px solid var(--line); }
+.label { margin: 0; font-family: var(--mono); font-size: 11px; letter-spacing: .09em; text-transform: uppercase; color: var(--ember); }
+.credit h3, .plate h3 { margin: 0; font-family: var(--display); font-weight: 700; font-size: 23px; line-height: 1.15; letter-spacing: -.01em; text-wrap: balance; }
+.credit p, .plate p { margin: 0; color: var(--paper-2); }
+.specs { margin: 6px 0 0; display: grid; gap: 7px; }
+.specs div { display: grid; grid-template-columns: 7.5em minmax(0, 1fr); gap: 12px; align-items: baseline; }
+.specs dt { font-family: var(--mono); font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--clay); }
+.specs dd { margin: 0; font-family: var(--mono); font-size: 12px; color: var(--moon); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.plates { display: grid; gap: 48px; }
+.plate { margin: 0; display: grid; gap: 24px; align-items: center; }
+@media (min-width: 760px) {
+  .plate { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 40px; }
+  .plate:nth-child(even) img { order: 2; }
+}
+.plate img { width: 100%; height: auto; display: block; border-radius: 3px; background: #0b0908; }
+.plate figcaption { display: grid; gap: 10px; }
+.transcript { display: grid; gap: 10px; max-width: 72ch; }
+.transcript > p { margin: 0 0 6px; color: var(--paper-2); }
+.tr-chapter { display: grid; gap: 2px; }
+.tr-chapter h3 { margin: 22px 0 6px; display: flex; gap: 12px; align-items: baseline; font-family: var(--display); font-weight: 700; font-size: 19px; }
+.tr-chapter h3 span { font-family: var(--mono); font-weight: 400; font-size: 11px; letter-spacing: .08em; color: var(--clay); }
+.tr-chapter ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.line-btn {
+  display: grid; grid-template-columns: 3.4em minmax(0, 1fr); gap: 14px; align-items: baseline;
+  width: calc(100% + 16px); margin-inline: -8px; padding: 6px 8px; border: 0; border-radius: 6px;
+  background: transparent; color: var(--paper-2); font: inherit; text-align: left; cursor: pointer;
+  transition: background-color .15s, color .3s;
+}
+.line-btn:hover { background: rgba(169, 184, 216, .07); color: var(--paper); }
+.line-btn:focus-visible { outline: 2px solid var(--paper); outline-offset: 1px; }
+.line-btn time { font-family: var(--mono); font-size: 12px; color: var(--clay); font-variant-numeric: tabular-nums; }
+.line-btn.now { color: var(--amber); }
+.colophon { border-top: 1px solid var(--line); padding-top: 18px; max-width: 80ch; font-family: var(--mono); font-size: 11.5px; line-height: 1.75; color: var(--clay); display: grid; gap: 8px; }
+.colophon p { margin: 0; }
+.colophon a { color: var(--moon); }
+
+@media (prefers-reduced-motion: reduce) {
+  .caption, .render-view, .btn, .chip span, .chapter-name, .line-btn { transition: none; }
+}
+
+</style>
+</head>
+<body>
+<div class="stage" id="stage">
+  <canvas id="field" aria-hidden="true"></canvas>
+  <img id="render-view" class="render-view" alt="" aria-hidden="true">
+  <div class="progress" id="progress" hidden><span id="progress-bar"></span></div>
+  <div class="chapter-card" id="chapter-card" hidden>
+    <p class="eyebrow" id="chapter-num"></p>
+    <p class="chapter-name" id="chapter-name"></p>
+  </div>
+
+  <section class="panel" id="intro" aria-labelledby="intro-title">
+    <div class="panel-inner">
+      <p class="eyebrow" id="intro-eyebrow"></p>
+      <h1 id="intro-title">Regalo de Navidad</h1>
+      <p class="lede" id="intro-lede"></p>
+      <div class="pickers">
+        <fieldset class="picker" id="lang-picker" hidden><legend id="lang-legend"></legend><div class="chips" id="lang-chips"></div></fieldset>
+        <fieldset class="picker" id="voice-picker"><legend id="voice-legend"></legend><div class="chips" id="voice-chips"></div></fieldset>
+      </div>
+      <div class="actions">
+        <button type="button" class="btn" id="play"><span class="tri" aria-hidden="true"></span><span id="play-label"></span></button>
+        <a class="quiet-link" href="#transcript" id="transcript-link"></a>
+      </div>
+    </div>
+  </section>
+
+  <div class="captions" id="captions" hidden><p class="caption" id="caption" aria-live="polite"></p></div>
+
+  <section class="panel" id="outro" hidden aria-labelledby="outro-title">
+    <div class="panel-inner">
+      <p class="eyebrow" id="outro-eyebrow"></p>
+      <h2 id="outro-title"></h2>
+      <p class="lede" id="outro-text"></p>
+      <div class="actions">
+        <button type="button" class="btn" id="replay"><span class="tri" aria-hidden="true"></span><span id="replay-label"></span></button>
+        <button type="button" class="btn btn-ghost" id="swap-voice"></button>
+        <button type="button" class="btn btn-ghost" id="swap-lang"></button>
+        <a class="quiet-link" href="#notes" id="notes-link"></a>
+      </div>
+    </div>
+  </section>
+
+  <div class="transport" id="transport" hidden>
+    <button type="button" class="t-btn" id="pause"><span class="ico" aria-hidden="true"></span></button>
+    <button type="button" class="t-btn" id="next"><span class="ico-next" aria-hidden="true"></span></button>
+    <span class="tc" id="tc">0:00 / 0:00</span>
+    <span class="t-note" id="t-note" hidden></span>
+    <span class="chord-wrap"><span class="chord-label" id="chord-label"></span> <span class="chord" id="chord"></span></span>
+  </div>
+</div>
+
+<main class="notes" id="notes"></main>
+
+<script>window.SHOW = {"slug":"regalo-navidad","languages":["es"],"langs":{"es":{"texts":{"title":"Regalo de Navidad","eyebrow":"Meditación navideña · con sonido · 8 minutos","lede":"Una meditación para mirar la vida como los regalos que esperan bajo el árbol. La voz y la música son las de la grabación original; la luz las sigue.","idle":"regalo","play":"Escuchar","outro_title":"Este es tu año.","outro_text":"Abre tus regalos.","outro_word":"tu año","colophon":"Texto, voz y música: la grabación original. La luz se añadió con el motor de la carpeta motor de esta web, sin voz ni música sintéticas."},"order":["rec"],"voices":{"rec":{"label":"Original","timeline":{"duration":482.027,"envFps":30,"env":"000000000000000000000000000000111111111111111111111111011111111111111113344333674gdajzxzzzt27lzsjghiggo73drga31111110000000vztvqnmigkljvg930000000005aegjrsyzzzzzb4qzq4214jf898a8323211000000000000000000000011121000000iob15dd530014ljb41gtwa0000njgc83200018d49a887699ahle20017a4100010000000100113tzzrf8879968ee6014tqg710000000fa3014cq91427qnjoqpd3213fjnh28fee117a6410000000000000000000011000100b5gdki756gie76ge422346eha6615ifbhmj8fga83100000000001000033111izzv443321azzwknf4747nf339uumfi410000001cdegfab23oqe53eg66a73a91374310030001000011100000000110000000001316eimkacef84d61012cd51221000000100000000101000111003jjlpibacefb432229886432101111111101hone7a866547cc857852ec3002e8005kmeded512fhhkkeba840000000000000000005ghlg61001100014putg33imifa7211100002ib87599731dg12gh3111228emmd964100000000000000000009c988enihc54eqojfzj0034nsqg654nc114kumgnk445ieda65d71009dfe4219lur8661004c411000000000000000000000000013rwpbon1003be8672039a82112111000001110112211114522ole7878343ilg31225pm77dfab98bedihf6cpql3010000qr89bb65d204jfe501jj567863890086410003011112222000000000000000000000010000002ajqmnmmd3pkjaoj337pryrnzzs10xzl3111lyecaelg98cfb50006o70gw503qqa24bcb018b820110000001100011000010011110110irkniamyeeb4011001201100102110000000000kzp5111hvvged10000002103zo93cd87998222233hieb522201112gqc42hjd431101ed8658c62b8661007854411121000000000000000000000000000000000000000108sprpf50014d7dfe8121111110100101111110001pxrqtiikdgpgde53bgd323jic7155la42212hiih64a411210dc3201282008874769e138e410110110001101000000000000000000000111100001qzb3001jq73100001bfdcaa7adeg600000000000000000nyl98631000038fkgegfd6irn33iurtvyu55mcdcd73445l633lpnha9799887cf9569627e631101101110000000000000001100111124abd99a8765100000001011124b99846379a414953211122111000000100000000000000000000000003cc41113mmq9iqic2211100000000110000011moia8999dhiec5422103mpd01gk8632221001cifb86421106lkh61110003741018vzvqkdc81000100000013f89izzzlec99311011100000000013hnpmc89f73100000011111110111000010000000000012zzzzzx2ezyj57zzzvb95109ne51000bkaghh90002583100000000000000000000000000000000011czzsizza6vzqe5111111000002nwuxmsxth12gm5795322p83212486114fb310011110000000000000000000000000000000000110011117a56332220127668255411100000000000000000000000000000000000000001001129plrzj76214niogel9233afb62142eo83osfe6ho9139812494952223214651100000000001000000000001000000000000000000000011211122237764653478d89312110000012111113mzgbge11000006hceg9000hg8a74h6000okd100000bp20100005sn87744432253111215a72000000000000000100000000000001000000075fgfebdc229b51122d2011ilfefcbe95eb5100000000000006elob11013jglso9baa9504c6100211212123121111177433domlhab88869nd2116ab620000000000012228a9ee05e85100000000000000000000000000000000000000000000000000000000011000106cb7212225hdaj72111100001kqa211118ca213j32123ccgd9a74011432201221011322110121111222224eehkjhd535ie7767611100110000000000000000000000000000000010jh300012mmkllhfig30100111000004dgzn64321gpok223qq9422112esxq37106rzxzqelta43224vzf304qh1115wvglkjd9858bd763110bqhb1000000000000000000000005zzvyzzzzozzzyxwwt910110001100000000177677533322kub876abehcdcaaa336co70037srm8421018gbbgd11014igb100100000000010000000000000000000001000010000000kzzoc26ooje16h70000017vsidf20004cee4120005zwa7589a9887861ahb400000111000010100000000000000009zzv5117ptpf24gk98lecdb46ffcfdc50007fd95000110011100100012jk302aig677659a125qd31129b41112bafa8547b983128cb005521210000000000000000001111000100001100019hgb9a101111111123224bd66521116ec21210000000000000000000000000000000000000jzyxnkg3121102snqk94411rtlhf756001001arrpb3222212lr411144ge8322222a83111110000000000000000000000000000000000000000000000000000006rzzzzxzzsrl9cb611000010000110000000109ohnnut4dynzv65yva2222rzse3545k8211100111110001100100011000008bcdeefgjqcoi754000000asf40003gklxk7eb9qf3qzf16rlie91100001211211211111101121211dzzzhf0000000ozzwslsyj5ee930021000dztvszg111vzo3216000jkjnjch812tzb3dzoacc4tullzz72222ghgc742100000000000000000000000000000000000000010000004dzd01pi101onbb74dtld23he119cb927g9864f322118eeedc8ad837e9agg88iha8113ejii9649641000000000000018mghi1foprqmnhezxrb9445ruue0000007sqsuuna9617km9300000000004kd443210005hb755bhi10000cr8j70gpzz42bzqmosk3004fjgika644473144hk81009abi7531310d85642300027b410000000000000000000000000000000000000011sqsf33lsgcdeff98nibba9821122fuood00ij9724224gebcca9988115gi225sk788963amllic41473211111110000000000000000000000000000000000000001000bsmmse497lzk121200111002kf98a6wz6213313uprqfp35ouj6e94321110010111111101110011000001100110000110000azzzztk710000003c89736aa89ccadhkrh2ka3ij51100000000000000000011000000199kjib1brme42dtuxklcejgb009iij8756d601bormloc2222225424a00goa61000101110110000002200000000011221112cqorrklsom33rmmh8pua3222213596ad37652100000000001000000000000000000ryxyzyvyzzy51zzz84438ccf910ekc6200000000000000000000000011111111kzskktzj3msi921110000000hzzm3321108mfeeccdd41000889b0001kifjvg221ir31213db7hzzob8221ord322001eo71110004zvofh44dea221100000kjkoc9000ex9121dqqh70000005c9cb69d15zq53mivf6721blojije4211215d6210100000000000000000000000001100000000000000000000011111001111gsqttsjerb230dck517k85215fcb73110495200000000010000110awzzzzzzvumloc2123enhc63111111000000000000000024srkd9632223rys6225na8b642037b41467229531000000000000000000000000000000001ahjkkiihfg43112joom9421arrg4432238kc8214767641100000000000111122122111cojowya33232113ejhffjpahc53320000000068aa9clkf953200011100003tszzi22332cum8edccdale721100000000000000000000000000001010000000co82222001fl815agiafhe67iki6214fqb118h7114rmah9421122889b421111110000000000000000000000000000111006aertozuzf34bl22211il23of2207wngoh422azw7400000000szzzztuvc3kzzn4000dyzwida003oofacdfggd97d403iierf3dpnilf73105ie6db03b64101000000000000000000000000000149abcikhcad7213n9225l23pn102rwf81009owzzod62112000000fwmi54222121gli61220011b861010000000000000000000000000000000011100000000axvqpogapf6611100000001000113xtfdd611111224ddcejgf2221111111111111100000000000000000000000000000000000000013ngzzwljd8b85zzzt2217965ag22gb5200000000022fzzn832mona9112lh9ea311019kgpme2000000001jmnc7lm92010009kfd9632000010bigc700bia00007puzzyjnudun1hzk2nzzga13fzncca68smfd51106vma9000008dgd9cebb20lj6689400gfec13100017e61000000000000000000028zn7bdceb853134qeuwyug8a523dmd36ac99ce36e3002789564222380031131000000000000000000000000000000000000000000000000000000004pqyq62111uqcdffuwmghpk44222c934cmtspk415ib420000000000000000000000b878b98977788997573103re558554quq41110004ff60000000000111000000011100001110119hzq42115zv641212apnli6dh32azb12zzzlxzzd329hc512czk7fong7323chgd6jojjn43sk22401kwljdbee4129m42110amgkjkg76bd611010000000000000000000000000000000000000002yzxuvwa8oc63111000000001118zla8adfhfefjmj32knie31112222232bogefc544445vzoqp4322234cece73111111111111111000004b98ac9aa78006hb12folf59geb7310005631000000000000000000000000000000000005zyrssppxvsp8uyuqttpoqg3331129zvkjqzzzg279g5339p324d8ff6128b52111333222001110000321000001100000bd972126a9a410023486332331000021000000000000001100000110000022113uzrgnhbbdf537we24vt34h93344ggtf111cnkf3149wi5206brg110033bc5211211041022211100000000020000000100007apgdca99a423fd5221000005a863221133122023211111232111012111102321111102agokonnd3fplar72211kg6gh63111204ca7653000000000000000000000000000021100002szzb9113gljg82233ixnmbn221126678eggifne4210etqfccjkmkgceccdb3217f822231100001000001000000010000001227mhb798765el3100cjb66dead0047egba8887dd46cef229ab833322bfgf2112digefb22158631001110000001100000000000010000000100000iqhaadddj43311f7adc71000000000025uzzzxsrmlm911327umc422111hpoj53319zydimhfdtqlfb6gze22gzviuttj4322n4034kjbaddehihh84200000000000000000002221000009jkd6acbbbbb879974bxmc510000111100001100000000009kzwn97666dijlmmnnl8100000grrk00agggmqi24pid92113ol34mwupgb325chkvqijh413nu73dropkkge83cc61002100000111000001111000000000002110000000842rtkedg60004tpfse5111ame700010000102zy406uzchnd6mvzzzg6218zzz318ys9accgfea3137rofulzzzwzr7894tv41uzwhjb7b315b5300000000000000000000000000000000000010000011388778ev203tig322om942125oj999758iigfcd8ee422107su7a110000221000000000000211llecdeegg9200006ed7431100003321001bnledb0013bhc32222670002211000110000000000000000000011222212cvvn8ccecdc8c2000010000121dztg5112dwnj920fj7005dimb3365001469c4210000cb600000000000rrioqp3214mhjkh78ifgnl33tnlc34loc2002el5427rm97840ani801200kpjzuxa71007ib3111211110111000011bhc9e843212ajnki54d921100039b979630110000000000000000000000000000000000002110001oyxuwfwwk9dsa228kbdb62017i52012cm205ml30002c8421jnife98310000100000nvzs8311111115dda8741111100111ckj700111696221121110000000000000100000000000002210000000000bzznsztidbddpuuj5di911016vf004lognqtpmlkja210125chklkidb7565123grj3228k6889abbkjb575311102gc8732000000000000000000000000000000000000000002210000110026cb924984123c8789433c5ba533222101110100120114fh87521101212111024gidba4432112732111110100000000000000100000000000000000000010004uonf531000bte62100007uvq63222grwjhttrqnsvuza5akdcb30000022izzfdd811czk33tn10cyrehca9ckq30czz4200009zrqeje000jpohaf8876557gfjtvd05wt536pf0102c202adqr7105jknna36eje33bf81100100121010000000000000000000000000010001zzpkqtzrj42111104fynzsoppm823luqprk620000223hnaa6hyzkogc12tp759ca94222g2033ib21000000011100000000000000005pmfff2005gn9767799a9ddci51168auwnaca9a8898600dg219rd3estgmgk7232229711211100110000001000000000000000000000000000002ekmlllfc81221123qqppri92100012211102yxudbd8321233hhdcc940022211113229acdjmml9337egeb6312210000000000000011000000000000000000000000001100008jqjvwuvo831bunfalnhkb4no535jbg925114pxee4315mva4322k97423dgbcb43cigca3227d6221100000122111003urkgff7112334enmmda9a53300000000000000000003hmtge425r942112285rqfcedd7111111110000000000000000000000000000000011110025rpggimd08t915h311dh110228fwrokp810000022110008zzl9bijhdd4gl513mc7bf9b327oqfie421004pnh741112110009lki9221132115xr65jnkijilh67a30100000addeimhctyi26wsvl8c8679613ec7000000000000034qq600000cqpqnb467439c89300000iif994109nqm914ccfh426jd9530007ghkc5311hjg78306d73101m903ddmb89976ahebrj4116fa3211110000000000000000000000000048b114ni5113ah789d745hc9ac73klke32221000000000000000001fjklvzzvtsrsndpze434iwha4334ul832134daaqqnhb7e7000000000379bcc964ooligd300000002mg5hd33002a800baa72000400000000000000000000000000000000000000111101213agghkzziji9449l8223he18zv442129rl755jzhh9etq5122hclvnbepje101eqc8jm5002gl97796310000000000000000000000010010000000008zztsuwa4gg93111100000epnrzu624pl9883112jb31112ce4005eh80000000007gb74etnklfa691105jf4200049861012mjce53400259da3433psh110113758972200101110000000000000000000000000003on10blfjgcecjegkceeb41001000jrsxsb2211222113qzg733385jid98aa6411127b8413bd614il82019a6028f9aeaacdb4700000000000000000000000000000000114522qsmd334343ejigba532111113hm104n9147haaa62221114jga75521000000012afb2200166433101bc6100000000000000000000000000000000012221115hhee93212dsspnqsf3222nf52114s328jfop51is3dzjiwh143iad61129e1395300040000000000000000000000001002ddff72112755mvd52111102buqqvzrqa657hje888bccb98611105f831100000000111000111000000000000114zzec51128aajzrf77a643yzx1101000cquxspc4hf74100011111110000000000000000000001149ddf0005li7879878948008jdf619jba98eeda51111110000112111223digmkrsskhhhhgbsvmd222izzolzzb386752o700qje1016yzuoi48od3000000010100000000000110101104truwxxnd9ib5322111cidcc53111100111011000001110110000002znolc433bhcdfb61100000000000000000000019xylzzzzvstopldb11000000000000000000000000000000000000000000000022100119jhedcfeehld2100000009c6d5025he9h932ekb899422100000000114dxn723221045nzzvpnxn2mrxza4539giikgbapvga40000000000000000epon8100000005rtsohec5530001aejluwutqrpquuyr21yzzwtzzl365luledb63e921000000000000002122kzzzb321ope9cb577831ld510125522bzzj2006jmne010iwccjqfl3eyod322yvaggje1gm349ab710151011110100000000000000000000000000000000000000000008dadc5310008rljhc9a976801kf9311022000100000ozum111moopmqzz7zvhvl3eqwttejnpjd922clbeeelj54bb802bb40000010010011100000000000000011011tzzue87667gwm14zq103fyzh421112rzzxcp4100101gwk622213nqa882112jtpjg96ageggc2000000000000000emoonlfaefedi36zgtla20000110000011azuvvxwj1111izzmhc9314k601cbnf4110000000000001000000002jzze10001bvronj41zzzzzyrpommdcdgf520000000152ozr121102rpkj613wy75642338afztnkdaca421011111000000000000000000111229wrqnjfe000cnaa9100000jijc8301111pvj800000jyptql4110016zsura110bxh7223bzzvemnptzyuritc11grpk210210000010100002htnmkhc51000000000000000122bzzzvttn99946b72110110000000000000000000000000000000001110011113bnc200006dmiljf8po5011anfda5332111420000000000010000001011110011218niokfghedka448rmc4121110001006zsqc9qz92gzagda97623kia620000000000000000010000000000000000001purrpmlid977g426a5cbba64qtf128lb411122mzumd5312000000000010000000czzzzzzzzyyvfzz83qzelcdj3lzx40vzzlza100002qsneifekrke7410101000001124zzzzzzzzwxvh6wzb04yi8f8zzzv72mrha30102100017412czyrd126bdourrsqoqqptnj9200000000000000000000000000000000002010002rxtwg56d94td7twob72105befgfepqsztp301ixfhd324clke73gzwj924fwm2rpghg79hhjgb00szzy71108fpghj8005okc2011001000000000000000000000111001211102hd94110018789a7768648bgf965631011001763210001100112119dca6323hnibgdb8621233911111100010000100000111ixxeabkj9a005sm00000000000auqollkkdrzzv8d9aa9601588b62200001112220010aghgggeeb3101ckc5210010010006vvnhbb832200021114ge3220006olhhb8ged6410111011000000000000000000000000011001110000009n7222gkjgwn321032fa4110000011111000000000000001000000066414ozyxld5000000000izzn322103zzzn2562kp33vz8b99vzzzzzy6kzzzi22cza88211ospldbcdeb8c500110000000000000000000100000000000000000000000000gltkd41111003chdkl8983110000000011000000000000000011003cghikkottuzxzuo10dkk10009pxzsdooasn21st225prsf82100000010000000000000000000110000czzzzzzv52imd5221000001btkfdzzy6115yo229f91001116rnunhafc842211211122101005zyxyrh721111018zzzb301223edw78ygdxq922101100000000000000000000000001101100000000hwvzzonzl104tfa4130038jghlle8311000000000000000100000000111034311covc321221002ibimpihd113imc600121110111000007422myuwc6218rmma11112694220000127300000000000000000000000000000001000020dzzzzzzdaijb21100000zzzzz62hooli536ihnzspiorzzzz619egj4qzu1010czpizzztazzzzzpniilfe5001goe8000000000000000000002kwzm8300129zzjob88oukmzzrca9aa3izo50000000hzzzzzzzy2mzze8uxrbdgokhfb722frr7122ryuvra9889bbdba211amxlvzzmeb4006zzb4224lbnzzn24da002a9e810000000000000000000000001011103bj86457a979ab9bggdhm47sc114bvie422225927qmf9520007lf4322001221111111100000872gyug21200cokfce10100000002ntpelh9421223plcce721000000000000000000000000000000000000000000000000fzzzzzzzy47zzurb11000036421bzxgcd9652000000zzzj4332011zzzwsj510000004zzh62212bzpeuca9963woe84000000000000000000008tzzzzzzzzzhaeckj4ezszk334cjlnzq5bfc722azzzyd42244ind411010000000000000000000000000000000001yzzzzh42100dzzzzyzzzzk33111000000000000000fzsmoponlb2121110115zzqutkfba6423bia2100000000000000000000000000000010001110000107zzzzk3qzzz32iz737kjzh8nzzzyodqd3433222212211211000000000000000000000100000000000000000000010000000001000000000000100001100000010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000","lvl":"0000000000000000000000000001112222222222222222222222222222222222222222222222478cfghnsssssrnpqqssssspmkhffeddb8532222222227eimppmljjlopomhb632222226afkprrssssssqmkkjiigbabcddcba9865432222222222222222222222222222222258aaaba9a97659cdddcdggfd836adghfdb865678accccbbcehiifc744567754222222222222228ejnqpmjhgecdfgfdaadfgfb6322225899976abccb8aegikkifdb89bdfgfedccb987887543222222222222222222222222458bfhmpsssssplifdda879bccca89abdfffggfeca865543322222223689aabhlprrmiecafjmoplfc979cdeefhijkgc8632222469cffffdegggfecccdcaaa8787766433333222222222222222222222222457889abdgghiigfecaaa89a998743333344433222222222222222248cgjlkihffffdb9668aaba97643223333236adfggfddeeegjkmlkhdcb9886677778aceffdbaabdfhgggedc9643222222222222236aehhgeb98764338dilqsssssplgc853222369cegffedccca9acabca77aceghgeca864322222222222222247aceeffggfffikkknligd77beggebaaaacbegikjgecbabccba987667adfedbceimomie9656677655432222222222222111111228ejmqqlgd8578aba87788887644433222222333333333579adffffda8768accc9649dimonmkihggfgggkpsssrke73337bdfiheddcaacceeebbcceffedcca89877754333333344444333322223333333233222222222248cgjlmkhhhgfhgecccehklmonkiihhiljfeiknssssssspnkheb9a9adhdccdcdefdbbaa998887532222222222222222222222233336bfhjifklmmld964322223322233333222222225diklkebeikllgc8522223339eiosrrrrrqmjgcaacdddeb86433336acdeeddddc975689aaa999999aa8665678888776543322222222222222222222222222222222222238bfijgd96467acedb964333333333332222222226behlmllkihgfgijlopolhfdccb9789a99646adggfeb99a87899997666666678999aabbb9975333333333333333333222322222233333333332227dghhd77abccb88889abcddcbbbcba85322222222222226cfilkhea742347adgiiihhjjihhhhkmoomjifdeedba989aaacdfghhggggghjmssssssnhc987543333332222222222222222222223458acdeedccba8643222222222358accba9acba9977775433333322223332222222222222222222222223689bba8aceegiihgea75543222222222222226bfimoooooooomkhd9768abbbaabdfdba865458bgmrqoke647acdda7533357899adhknonkhd963222222457bdegkmoppnliheca866543222222237aehjhfeba875332223333322222222222222222222222aipssssqqqqrrqpqsssrmhecbcca7448adfgeca743566653222222222222222222222333333222224bhlosrqqrqpnkfa64322222226bgknooomjgdcdgihecabbbbca9cedcba899986665443222222222222222233332333333333332222222479bcbba98754678998866543333333333333344444444444333322222222222345789dfimooomheeegikjhedb9abbba868cdehjhiihgfdba866777899999999887765433333333333333333333333333333333333333333333333333358beilnnmkhedba976433333333333337dhknnhda633337acefdb88aabcaaa9888beeeb73359999833338cfjljihgggffda85445666643333333333333333333333333333333333357aceeedcaababbb9cba887acehhggfdcba9864333333222247aegfdb87acehjjjjhgeb988777543333344444444468abcbdeghjmrsssssoica76789875433333445678abcdfdbba999765444333333333333333333333333444444444444334444444555555554443479bcb86558beggda743333336acdeb86779aa9a8888468bdeedb97554555443333333333333333333334479begggfdccccddba865433333333333333333333333333332222223337abcdba9bdfhjjihgecb987765333349goqqojb9bdfggebbbcdda6546afjkjgb6afimpnlkiffdbadhhggcabbbb8aefhjiggfeefhlprplgaaceed96333322222222223333334bhmrsssssssssssrqmie953333333333333369cfijigdcabglpssspmjhfeddcb9889bba97bfjkkgc8668adfgdb8548abba64222222222222222222222222222222232222222222226flprqjgfhiifec98842239dgiiea7536adefeb876bglqsrolhfddddbbbbaa8632222222222222222222222222224bglllgccfjmoppomkigfghgeeddeeeca86468aba864222222222222236abbba9bdefefhifdaaaaa955899864469bccbbbceeb999aaa98777653222222222111111222222222222222222247abeeca852223467887889cehhfda567889766543322222222222222222222222222222225bgknomifdb999cfkpsqojddfhjljfc95322248cgihec96658bbbb83369aaba9889876643222222222222222222222222222222222222222222221111111111139hnssssssrplifc975322222222222222222237beimnnlnmoqropnkjjgcdgiiifa678888655443222222222222222222225adhkkkjjjiiihfda7432249cddc8469cgiiihfhhghkihhheeffc9643222233333333322222333335bglnoje863227fkpssqpnkigdbbba87645bfjnqnkfbafijkid98669bfiiigdabeghjkjloplmmmosssrmd679bcdba7643222222222222222222222222222222222222222222225ceeegdcccccfjlkjjjjigeca9989bbccccddcb9774579beeeddcbaaaabccbcdcdc9779cfjlmmkifb964222222222238cgjkiiiikllllnorrrnkfefhihd942239djnqqsromjgedcb96544432237abceca97547bhmqssqlhb6349bdfgegilmmklkjkmjgda66aehkkkkllnliea9bbbb769cfiigea75679cdefda86467776432222222222222222222222222222222222227bfhifeefgiihhfefeefgillkid78cfijhccdfhifb758adfhhhhhgec99abccdegjlkjhfgghiigeca987654333333333333333333333333333333222222222222222349cgkligdbdffgfb875433338dimomlljhgc7658cfjllmkklkhhfb998766543333333332232222222222222222222233579bglossrmhb6322238cgkmllkjiihgfffghjlkihgcaa86544322222222222222222222235aeikjhihhhgdegkorssssskdaacfggedccb9abfilmkhfd9767aekppnliedca743222222222222222222222222222333335aehlmllkjhfffhjkkljhgd96555679baaa977543222222222222222222222222228ejnrsrqrrrollopqrngcccdecaaaaab964322233322223333333333333332226chlorsrrqpligc8533322225bhkllhb8669cfhjhggeb9646behhfa67acfjifdb9bcdfebdeefjmnssspligghigb767adddb63339ejmrssssojfda875336adhjifc88bcdedacfggea63223569bceffdijiilhilprrnmjijkkifcba998988764322222222222222222222222233333322222222222222222222222222225aehlmljjifdb98bbcbdeggfdbabcc9743567764322222222222225ejnrsrrssqolieb856beghfa743111111111111111111239ehjkhdcbbaehjihd78aeghdc86576788766776653211000000000000000000000000000036adfhhhggec97469cfgeb87adfggecbbbfkoonid889a875321100000011111112222249bglpnnlieda856adgiihgfedbb9753111116afjmnnmkigebaaaaa8632127bhlnkhc747fmsssssqkigdb964221111111111111111111111111111111111139bdee975359aacbbehjlljhgeeedbbadddb9877768acefcbba9a9aaaaa8643221111111111112222222222222222222225aflssssssnjhdccccacedcfeccc9bdfikhgfdhjiigb5322227flqsssrnlknppnle64afjlliea7adhlnnmljiiijifdccdhihfhggiiigeb89abdfcaa98886432222222222222222222333333358begijkjjihfecddefffebcfddeehlpplgb9dimoomjfb95333335beghfb854447adddb8544356888654333322222222233332222333333333222233568abbegikmkhhgfdc86422222222222238dgikifc9644458bfikjigeca8754444444444444443333333333333333333333322222222322337aflpqsssssssqqqqmhcbdfikigfdaa976544322358ekmnmgeegghea78abdfdbbaaadgjkkhc742222226behiihfeec98668adefdbaaaaa88abcdb8789997449ekosqpnkjjhfjhfhmmmnkd9dfilnjhiklproliceghhhc73237aegiihgdbbdfjmlifb9abddb9889aaa98763211111111111111113afjmolkjkkifc78afloqssqnic9abcddcccedcbba8878beghgd975544432343331111111111111111111111111111111111111111111111111111126bfjkjgebehjmonnnmlkkjhffd9bccbdegilmkgcb9acdb9753222222222222222259cfhhgfeddeeefefhigebbbbbc7558ceffdb876568998643332222222222222222222222222258eijjhb7befggdabbdegilmonmjjfecghlosssrqmihkkjieeglprqpnkhefhknonnllnlhhheeea79cfikjggededdeddc99bcgikjigedba98655544332222222223333222233333333322222239glpsrnjjhfec853332222358bcimorssqonlkkkjhfeffggd95333333359beghedddccgjknplgc85678dfhhgb74322223332332222223579abbbbaa8657888aaceeedcbba753223444321100000000000000000000000000000028ejnrqqqrqqmmmmmppnnmkgd952239dghjkmppmic99abbcb98968aa8766666532222222222111111222211111111114689a865689aaa9aaaaa8776543221112221111222211112222222222111122229fikmqrsssohccbaaedcdec9aa89acddb968cefffdfhhec869bbb975578888877776654432222221111111122211122233359cfggfedcb9abbaa8533223689a97778997654433332223333322222332233333222247adgjjigfghhkjhdc7abcegecdcba999aacb97643222233332233333332222222223332228flopmga9adfgfedceimoooje9748dhmpqqqrsspmh98cfilmljjiihgffeeca8667777543333222222222222222223334689aacdeefecccdecb965aeilnljhda7669ceggghjmrssssngb88abccbabbccca7559ceggfdba99887533222222233333222222222222222222223326beilljjigdb8478acdcb9643222222239flqssspnlhda7439dfghea867begggda8fjosssssssrrsssssnffehjnpnlkheabb9887acfhggffffeca854333333222233322223333322248cefgfeefffegjmonllifed85322222222222222222222237chknpnmmmllmmlllkhda63225aeiigcbadgiijklkkheba8accceghkmmifb99bgjkjida89cdefgghjkigdbaa98876544322222232222333332222222222222222222578cghijifca759dhlssolha8aaa9643333578ejiggeegjmliijknqpmid8dhmmlfefjorrqrssspkdbfhmpqqsrsqmjfabfggklmnpnjfdb99887743222222222222222222222222222222222223222247adfhknlifdaeeeacbdeec98begikkjiiihhihfeecba8659cefeb642223333322222222222269cegffeeeca853468999766555443333348bdffc98668abbba87876665554433333333333333333333333333456789dgijkjhhhgggdb963333333335bfhihc87behigcaaaaa88adhkmnmkhfddfhhgeb875678997532222227bfjmnkifbbcdfhfeefgjlkhhhghheeeedec99ccddbceegigddddcca7436bfjnpsspmha88999865543333333333358bcedcbbaaacefggedca9976778999aa976433332223333322333333333333322333333333333338dhlponnliihecba9acefdba899aabacfedccbbcdc9bbbaabcefhgeb974333333326bgkljfc98875469bcdc975433333358bcca7434678865433333333333333333333333333333333333333333336djmpsqonmkklmnrpmljccba9ddcba9adgklmnnmlifb853458bdfggfdb9865469cdecaaabdeddddefgkljhe844689aa865433333333333333333333333333333333333222333333334566789aaaa988756789a987879ab9975443333333333333369acca864333333333369cdfdbaaaaa9987765443333333333333333344433334444333333333333339eilmjgd988abccb754349eijkheabehikmmlmoppprssqplgeda8643336djosssnjfggggifccdefhkmlloqsrolmklmniffeikmnpkgb98bfillllllllmllmnnmjgffffffdcba6666677befec98adghfeddddcbb999754333333333333333333333333333333222223339eimrrrqojfa643346dhnqsqpmjheefikmmjfb743457bfjnonnnklmkgddfgkmmkkhec98766668888533222333333333222222222239dgikgca769cegggjnrsssspkgc99bglnnnkihhhhjkifed99acbcdgggiiheedcbba98765433333333322333333333333222223333332222222258beghhgfda865558cfjmlifc853333333339eikmkgca8678adeegfeca75333333349ekqssssssmgddeeec975433332333322222333333333222222222222222222222222237cglqsssplgddefgihhhhfefcbbbaccca8548cfhhea78cdffc79abcdaabcfhhgfeeefdb8678888654432223333323ahosssqkfc9778adfggedcb9875433222222222222128fmssspjhfijjgc8bcfillljhec987666543222222222222222222222222222222222222238cgikkhfddcbbc999a9abcbaabehloolhc732222233223agjnqommllnnnkhbb9cgiiifb9aceghecba99cginokgc63332247begfdb9886549einssssrqpqrsrnjd732226adhkllklmlkijjlmmkheccba99998753111111000128effe93148cfiigda76679998531159dhkjgc99begfca9abba899bcb863369cdeca779beiheca77887aa99a9beghhgedddfijhea6577776443221000000000000000000000013555689aa9657acefecaaabbcb99bccdb9654321000000000000006cinrsssrqomnpssrokebglnoniccffffca9abbdghilmlifb5211111369dgiihffffghgc9741111169aceb99878877889998532222222222222222222222222222222222222222222222247djqsssssngcbaeefffegfehgegigeehjjihgijklljjihfbbbdgjijkihgea9abcefcba87abcedcb98766654322222222222222222332222222223bhlprpligebaa7533222248cglomjfdbdfgdba89aaaba9aaa98668899754332237acdeffgihfec975479bcc965679aa878bcfghhfdb85799a979deeea62368acdca854322222222222222222222222222222227dddeecfiiiihgfeeeeec97532225aejnmkhdba987537dlssqme7adfgheca97643479aa99999bcdddca89aa9999bdedddcba86432222222222222222222222222222224678cfghhea64469ceggeca75432369999a888988abca9889aabdegjjifb74322222479ab97578bdfeca9889864322222222222222222222222222233333333236adghgfdbadfgjkkigfd9bccbdb9cca9badggddebchhfjjfdb98abba98998987654333322222222222222222222234458bdfgec9679cilljg95322249dhloooqsssssssrpnmjhgedb96435788753222222222222222222222222223578flpsspkfccgjorsssssssrqpmkf93225bfknoligecba85322222222222222222222222222222249gmqpmg98bdfhfeeedcb97689bcbaaabccbbbbb97533322222223333349hqsssssssrnlkknonlic99ejlnpoljifcbabb98bbccc96aeilnlhgecba7655432233222233333333468abbdfhknnnljigfdda9999bcdeda8643333332222222222222222222229dhmpqrqpolihfdb864322222222222222222224agjpsssssrpnligda7533222222222222222222222222222222333222222222333322249dgjllkkkkjgc9532222478bca8779adecbccdeffca86432222222235adeed8533337dhlooooooqqrrspnkjjjllkiijiihea7532222222222248cgihec9876548dhmrssssrmf968ekrssssssqppqssqmllnssssssqkgghhjigdcba8864333322222235567agmqrqkecdefgfdba9768999964689bcimnmle87adeeb87acehkijkjkljhgcdfhjlkiggfdbdcaaa865433333333322222222223333333332222222222222222222222369ceedb96558behigggjmonkiebaa74333332222226chkkhcbbfjpssssspnnqollllmmlkjiihda9aceghggfddba9988776532222222333322222222222222222228ejnpnjhgjnsrollifffbbgijigffgimoqqqkf973225aefhgc879begifb867cgkoqqonligeca7532222222222259dhlnnmlmpsssqpljjjec8532222222224afjorrqmhc66dimrsssrnib88969bcba74322222222333322222236ekmmjc534aeimpmijkkossssromkjihgeb9743222357agjihe7337beikifgiihhe99abdfjmmmmjhfeba9766543222222222222222223579bcfikmnmjgc868begfc963269dfgedbbbbcfffeb6325aeimmihfcbcbegjllgc859cefgdbhmpqspnnpqqpnmjgdcdfhhfb6332222222222226bfikjheca98765422222234579afkoqsrqonmkigeca7666665433333233333333333222222222222222222222348abb95336acgijhijhfea69bdfecbaa988766643222222223333333333333444459behihhggiihgeeeeeda7544333334aeikmlmkihkgilnlqsqpnjfeea8654333333333333333333333333333333337dimqqpomljiheb998adgjlklkiggdccccedefgjkkjid964333333333333333335bjqssssssssqrsqnoojmqsrrqsqnmnnopsqlge8659cgilkjjklkigc8543333333334ahnssssssssqmmmjhghefillorrpljigggd9653333479bcdhlnpnhcaaeimnoonmmmnmljgc85433333333333333333333333333343344444449fkpspmkhhklmoponlgc879dimprsssssspkedipssssmiimqrqqrsssrlhgffjkjkmmnopqpnjfehjnpnkfbcegkonjfbabccc964444445555555544433333333333333344447acddb9878aceghgfedcccdfiklljgda9abbaa87764333333333359elrsssqnkhjhfdcb97655555544433333333333333336bgkopomljfc9acccb632222225bgkoqppqsssssssssnjfcabcdedca87533333333336bfillkjifda769bddc98665543349ehjkheca86433333479abc97668bfijhgfddc975433333333222222222233333333333333333333333348abcbaccdghfed96567888643333333333322222222222223333338dgimpqssspkfa74333325fmprqkc86bglpqnlggkjhkmiihdchnssssssssssqkfefjmlfcbbehjhgfeedcb987543333333333333333333333333333333333333222222336agknlkgdb9757behkigfd986544344344444444444433333233335bhnsssssssssssqkgdcdddc86afknoonkklifhheeffehijgc864333333333333333333444444444446fmssssssnjgedca86544335aegimnonlgbbeeffdbbdeefffhjklmkjhfeba98875433333333aflpsrokheb9866chnpplhddcfjpssssrqnjhfa6544444443333333333333333333333333334578acfjmprqssnjggjprrmf857adfijhgeb86433333333333333333333333333589abdhmnonjedb9768adgkjlkhdaaacdda7433333333333368abfhkmnlgb8adfhgca879aa99abcddba97665433333333333333333333333333333348bemsssssssspkfca87654ahmsssqnmloqpmjikpsssrpoqssssoljjmopsrnkg96dilsssssssssssssssplifb98abcca75455555555444333348dkqssrlf99fjlpsrqrrrrssssssssmjlkihe843336djpssssssssssssssssssronqsspnkhgge98einrssrrqppqssrnjdbfinsssssssohhiosssssssssrpmjhda876899864322222222223332222222223333359dfggeddeghhhgffffhgfggdaa7adfgfca89bbchlnrsrmhc779aaa7433333333333333222589bgiihfa6359cfhifc9633222237cgilkhefeeeeffffgeca8543333333333333333333333333333322333333332222225elrssssssoppprrke953359bccehjmoomjheb853229hnqroic976afkorpkgb742223agjkmkhggknrsssssspmjgffb753222222222222222238fmssssssssqpoprsqrqrsrnigilnsromnlkkheikorrmjfcbbccbb85322222222222222222222222222222222228gnssssqkd98dinsssssssqlhdb8543222222222225ekorsrqqpmid9533223binssssrpomifdcbbb97532222222222222222222222222222222222222223ckpssssrrspljhdefgdijjjlkmppnljfccaaba86432222222222222222222222222222222222222222222222222222222222222222222222222222222222222222211111111111111111111111111111111111100000000000000000000000000000000000000000000000000000000000000000000","lines":[{"start":2.48,"end":5.98,"caption":"¡Bienvenido a un nuevo día!","chapter":"Un nuevo día","music":"warm","cue":{"type":"text","value":"nuevo día"}},{"start":6.96,"end":17.6,"caption":"A partir de este momento, te invito a que veas la vida como los regalos debajo del árbol de Navidad.","cue":{"type":"ring"},"subcues":[{"t":12.88,"cue":{"type":"gift"}}]},{"start":18.24,"end":21.12,"caption":"Cierra los ojos e imagina.","cue":{"type":"text","value":"imagina"}},{"start":21.36,"end":34.57,"caption":"El mundo que te rodea es como una habitación llena de cajas de regalos brillantes, colocadas bajo un enorme árbol de Navidad.","cue":{"type":"gifts"},"subcues":[{"t":29.93,"cue":{"type":"tree"}}]},{"start":35.61,"end":43.85,"caption":"Cada regalo es un momento de tu vida. Uno es el amanecer que ves por la ventana.","cue":{"type":"gift"},"subcues":[{"t":39.21,"cue":{"type":"text","value":"amanecer"}}],"caps":[{"t":35.61,"text":"Cada regalo es un momento de tu vida."},{"t":39.21,"text":"Uno es el amanecer que ves por la ventana."}]},{"start":45.04,"end":49.18,"caption":"Otro, el aroma del café recién preparado.","cue":{"type":"text","value":"café"}},{"start":50.24,"end":56.96,"caption":"El tercero, un cálido abrazo de un niño, de un ser querido.","cue":{"type":"text","value":"abrazo"}},{"start":58.08,"end":66.45,"caption":"Y sabes, en este instante ya tienes todo. Todo lo importante.","chapter":"Ya lo tienes todo","music":"warm","cue":{"type":"text","value":"todo"},"caps":[{"t":58.08,"text":"Y sabes, en este instante ya tienes todo."},{"t":64.8,"text":"Todo lo importante."}]},{"start":67.5,"end":69.8,"caption":"Todo lo que necesitas."},{"start":71.18,"end":71.82,"caption":"Respira.","cue":{"type":"text","value":"respira"}},{"start":73.26,"end":75.82,"caption":"Siente los latidos de tu corazón.","cue":{"type":"heart"}},{"start":77.34,"end":80.8,"caption":"Mira cómo trabaja perfectamente:"},{"start":82.14,"end":87.21,"caption":"cada segundo, latiendo, dándote vida."},{"start":89.26,"end":92.88,"caption":"Aquí está tu cuerpo, tu hogar.","cue":{"type":"text","value":"hogar"}},{"start":93.97,"end":102.24,"caption":"Quizás no sea perfecto a los ojos de la mente, pero ¿no es un milagro que esté aquí?","cue":{"type":"sphere"}},{"start":103.25,"end":112.61,"caption":"Te lleva por este mundo, te da movimiento, te permite tocar la vida. Tú sientes.","cue":{"type":"wave"},"caps":[{"t":103.25,"text":"Te lleva por este mundo, te da movimiento, te permite tocar la vida."},{"t":111.41,"text":"Tú sientes."}]},{"start":114.05,"end":116.29,"caption":"Eso ya es riqueza.","cue":{"type":"text","value":"riqueza"}},{"start":118.14,"end":127.23,"caption":"Y ahora, abre los ojos. Mira a tu alrededor. Por todas partes hay abundancia.","chapter":"Abundancia","music":"warm","cue":{"type":"drift"},"subcues":[{"t":124.22,"cue":{"type":"text","value":"abundancia"}}],"caps":[{"t":118.14,"text":"Y ahora, abre los ojos."},{"t":121.58,"text":"Mira a tu alrededor."},{"t":124.22,"text":"Por todas partes hay abundancia."}]},{"start":128.62,"end":137.25,"caption":"Copos de nieve cayendo fuera de la ventana: cada uno de ellos es una obra de arte única e infinita.","cue":{"type":"snow"},"subcues":[{"t":132.06,"cue":{"type":"flake"}}]},{"start":138.59,"end":141.33,"caption":"Abundancia infinita de nieve.","cue":{"type":"snow"}},{"start":142.91,"end":147.66,"caption":"Hojas en los árboles: son innumerables.","cue":{"type":"text","value":"hojas"}},{"start":148.43,"end":155.1,"caption":"Cada vena irradia vida. Todo respira. Todo vive.","cue":{"type":"layers"},"subcues":[{"t":151.79,"cue":{"type":"ring"}}],"caps":[{"t":148.43,"text":"Cada vena irradia vida."},{"t":151.79,"text":"Todo respira."},{"t":154.03,"text":"Todo vive."}]},{"start":156.19,"end":162.41,"caption":"Todo está aquí para que sientas que formas parte de algo grandioso.","cue":{"type":"sphere"}},{"start":164.35,"end":169.57,"caption":"Puedes preguntarte: «¿Y ahora qué? ¿Qué hacer con esta vida?»","chapter":"Confía","music":"warm","cue":{"type":"text","value":"¿y ahora?"},"caps":[{"t":164.35,"text":"Puedes preguntarte: «¿Y ahora qué?"},{"t":167.55,"text":"¿Qué hacer con esta vida?»"}]},{"start":170.27,"end":175.54,"caption":"La respuesta es simple: respira más profundo.","cue":{"type":"text","value":"respira"}},{"start":176.75,"end":178.99,"caption":"Escucha la voz de tu corazón.","cue":{"type":"ring"}},{"start":179.95,"end":184.32,"caption":"No necesitas conocer todo el camino por adelantado.","cue":{"type":"compass","off":0.25}},{"start":185.23,"end":187.78,"caption":"No necesitas un plan perfecto."},{"start":189.12,"end":190.88,"caption":"Solo confía.","cue":{"type":"text","value":"confía"}},{"start":192.87,"end":202.88,"caption":"Cuando vives desde el corazón, el espacio a tu alrededor comienza a organizarse como un cuento de hadas mágico.","cue":{"type":"heart"},"subcues":[{"t":195.75,"cue":{"type":"many"}}]},{"start":204.55,"end":213.41,"caption":"Las señales llegan en el momento justo. Las personas aparecen como guiadas por las estrellas.","cue":{"type":"text","value":"señales"},"subcues":[{"t":209.27,"cue":{"type":"star"}}],"caps":[{"t":204.55,"text":"Las señales llegan en el momento justo."},{"t":209.27,"text":"Las personas aparecen como guiadas por las estrellas."}]},{"start":214.39,"end":219.33,"caption":"Todo se mueve hacia ti para apoyarte.","cue":{"type":"text","value":"hacia ti"}},{"start":220.46,"end":224.55,"caption":"Pero hay otro secreto. El placer.","chapter":"El placer del camino","music":"warm","cue":{"type":"text","value":"secreto"},"subcues":[{"t":223.5,"cue":{"type":"text","value":"placer"}}],"caps":[{"t":220.46,"text":"Pero hay otro secreto."},{"t":223.5,"text":"El placer."}]},{"start":225.58,"end":232.74,"caption":"Permítete disfrutar del proceso. Cada paso, cada respiración.","cue":{"type":"wave"},"caps":[{"t":225.58,"text":"Permítete disfrutar del proceso."},{"t":229.1,"text":"Cada paso, cada respiración."}]},{"start":233.82,"end":239.85,"caption":"El placer no está en la meta, sino en el camino hacia ella.","cue":{"type":"text","value":"camino"}},{"start":241.01,"end":245.18,"caption":"Imagina que estás caminando por ese camino.","cue":{"type":"compass"}},{"start":245.89,"end":255.98,"caption":"El mundo, como la calabaza de un cuento de hadas, de repente se convierte en un carruaje dorado.","cue":{"type":"sphere"},"subcues":[{"t":251.97,"cue":{"type":"text","value":"dorado"}}]},{"start":257.17,"end":261.8,"caption":"No porque soñaras con palacios o riquezas.","cue":{"type":"drift"}},{"start":262.85,"end":269.83,"caption":"Sino porque aprendiste a ver la belleza donde antes parecía vacío.","cue":{"type":"text","value":"belleza"}},{"start":271.25,"end":275.2,"caption":"Todo lo que necesitas ya está aquí.","cue":{"type":"text","value":"aquí"}},{"start":276.37,"end":279.7,"caption":"De la nada se crea la abundancia.","cue":{"type":"gifts"}},{"start":281.41,"end":284.29,"caption":"Solo abre tu corazón.","cue":{"type":"heart"}},{"start":285.81,"end":291.68,"caption":"Este es el año en que te permites ser el mago de tu propia vida.","chapter":"El mago de tu vida","music":"warm","cue":{"type":"text","value":"mago"}},{"start":292.88,"end":298.79,"caption":"Un creador sin varita mágica, pero con una herramienta poderosa:","cue":{"type":"star"}},{"start":300.16,"end":303.06,"caption":"la fe en ti mismo.","cue":{"type":"text","value":"fe"}},{"start":304.6,"end":310.42,"caption":"Creas la realidad con tus pensamientos, emociones, intenciones.","cue":{"type":"layers"}},{"start":311.68,"end":317.3,"caption":"Cada decisión tomada con el corazón es como un hilo dorado","cue":{"type":"wave"}},{"start":317.74,"end":327.6,"caption":"que teje en tu vida eventos sorprendentes, oportunidades y una sensación de felicidad.","subcues":[{"t":324.18,"cue":{"type":"text","value":"felicidad"}}]},{"start":329.18,"end":332.24,"caption":"No necesitas seguir las reglas de los demás.","chapter":"Tu voz interior","music":"warm","cue":{"type":"drift"}},{"start":333.02,"end":337.72,"caption":"Todo lo que necesitas ya está dentro de ti.","cue":{"type":"text","value":"dentro"}},{"start":338.54,"end":346.09,"caption":"Tu tarea es confiar en tu voz interior, dejar que tu corazón te guíe.","cue":{"type":"ring"},"subcues":[{"t":343.18,"cue":{"type":"heart"}}]},{"start":347.42,"end":355.29,"caption":"Ese es el secreto de la felicidad. Vivir plenamente, sintiendo todo.","cue":{"type":"sphere"},"subcues":[{"t":350.54,"cue":{"type":"text","value":"vivir"}}],"caps":[{"t":347.42,"text":"Ese es el secreto de la felicidad."},{"t":350.54,"text":"Vivir plenamente, sintiendo todo."}]},{"start":356.14,"end":360.33,"caption":"No temer el dolor, no huir de las dificultades.","cue":{"type":"wave"}},{"start":361.02,"end":364.6,"caption":"Solo ser. Amar. Crear.","cue":{"type":"text","value":"ser"},"subcues":[{"t":362.94,"cue":{"type":"text","value":"amar"}},{"t":364.1,"cue":{"type":"text","value":"crear"}}],"caps":[{"t":361.02,"text":"Solo ser."},{"t":362.94,"text":"Amar."},{"t":364.1,"text":"Crear."}]},{"start":366.58,"end":376.18,"caption":"Y recordar que cada día es un nuevo regalo debajo de tu árbol de Navidad.","cue":{"type":"gift"},"subcues":[{"t":373.38,"cue":{"type":"tree"}}]},{"start":377.78,"end":381.33,"caption":"Este año, aprende a bailar con la vida.","chapter":"Bailar con la vida","music":"warm","cue":{"type":"many"}},{"start":382.02,"end":387.24,"caption":"Permítete ser espontáneo, libre, auténtico.","cue":{"type":"text","value":"libre"}},{"start":387.98,"end":396.95,"caption":"Que cada una de tus acciones sea un paso hacia hacer realidad tus sueños.","cue":{"type":"star"}},{"start":398.46,"end":402.46,"caption":"Que cada paso traiga alegría.","cue":{"type":"text","value":"alegría"}},{"start":403.82,"end":410.72,"caption":"La alegría de ser, la alegría de respirar, la alegría de crear.","cue":{"type":"text","value":"ser"},"subcues":[{"t":405.98,"cue":{"type":"text","value":"respirar"}},{"t":408.38,"cue":{"type":"text","value":"crear"}}]},{"start":411.98,"end":415.5,"caption":"Tu vida no es un guion previamente escrito.","cue":{"type":"drift"}},{"start":416.46,"end":424.61,"caption":"Es un lienzo en blanco en el que tú mismo pintas tu historia.","subcues":[{"t":419.82,"cue":{"type":"text","value":"tu historia"}}]},{"start":425.82,"end":430.77,"caption":"¿Y sabes qué? Ya estás dibujando y pintando.","cue":{"type":"wave"},"caps":[{"t":425.82,"text":"¿Y sabes qué?"},{"t":427.82,"text":"Ya estás dibujando y pintando."}]},{"start":432.38,"end":433.02,"caption":"Respira.","chapter":"Abre tus regalos","music":"warm","cue":{"type":"text","value":"respira"}},{"start":434.14,"end":435.9,"caption":"Mira a tu alrededor.","cue":{"type":"sphere"}},{"start":436.86,"end":440.62,"caption":"Todo lo que deseas es posible.","cue":{"type":"text","value":"posible"}},{"start":441.82,"end":443.03,"caption":"Solo confía.","cue":{"type":"text","value":"confía"}},{"start":444.14,"end":446.78,"caption":"Disfruta del proceso.","cue":{"type":"text","value":"disfruta"}},{"start":448.09,"end":461.45,"caption":"¡Vamos! A vivir la vida plenamente, transformando cada momento en un cuento mágico con la mirada consciente de tu corazón.","cue":{"type":"text","value":"¡vamos!"},"subcues":[{"t":451.85,"cue":{"type":"star"}},{"t":457.21,"cue":{"type":"heart"}}],"caps":[{"t":448.09,"text":"¡Vamos!"},{"t":448.73,"text":"A vivir la vida plenamente, transformando cada momento en un cuento mágico con la mirada consciente de tu corazón."}]},{"start":463.05,"end":468.77,"caption":"Todo ya está pasando. ¡La vida es maravillosa!","cue":{"type":"tree"},"subcues":[{"t":466.97,"cue":{"type":"text","value":"maravillosa"}}],"caps":[{"t":463.05,"text":"Todo ya está pasando."},{"t":466.97,"text":"¡La vida es maravillosa!"}]},{"start":470.09,"end":472.4,"caption":"Este es tu año.","cue":{"type":"text","value":"tu año"}},{"start":473.86,"end":475.46,"caption":"¡Abre tus regalos!","cue":{"type":"gift","open":true}}]},"segs":[],"track":{"url":"audio/es.mp3"}}}}},"images":{},"single":null};</script>
+<script>
+/* Motor: a player for talking presentations.
+   Reads window.SHOW, written by motor/build.py. No libraries: canvas particles, Web Audio music,
+   narration decoded one chapter at a time, captions, chapters, transcript, EN/ES interface.
+   A show can also bring a real recording: then it is played as it is and the synthesizer stays off. */
+(() => {
+  'use strict';
+
+  const SHOW = window.SHOW;
+  const LANG_NAMES = { en: 'English', es: 'Español', fr: 'Français', it: 'Italiano', pt: 'Português' };
+  const UI = {
+    en: {
+      voice: 'Voice', language: 'Language', play: 'Play', ready: 'Getting ready…', readTranscript: 'Read the transcript',
+      playAgain: 'Play again', hearAs: 'Hear it as {name}', notesLink: 'Liner notes', theEnd: 'The end',
+      outroTitle: 'Thanks for watching.', notesEyebrow: 'Liner notes', notesTitle: 'How this was made',
+      transcript: 'Transcript', tapLine: 'Tap any line to play from there.',
+      captionsOnly: 'The voice couldn’t play here, so captions only.', noSound: 'Sound isn’t available here, so captions only.',
+      pause: 'Pause', resume: 'Resume', next: 'Next chapter', chord: 'chord', download: 'Download as a single file',
+      voiceLabel: 'Voice', voiceTitle: 'An open-source voice',
+      voiceText: 'Kokoro, a small text-to-speech model with open weights, read the {n} lines of the script one at a time. They were joined with timed pauses so the captions and the light can follow along.',
+      musicLabel: 'Music', musicTitle: 'Composed live in your browser',
+      musicText: 'No samples or recordings. A small synthesizer built with the Web Audio API plays chord loops, a soft bass and a pentatonic melody that takes a random walk, so no two plays are the same. Each chapter sets a mood, and the music gets quieter whenever the voice speaks.',
+      lightLabel: 'Light', lightTitle: 'Points that find their places',
+      lightText: 'A particle system on a 2D canvas, written from scratch. Words are drawn off-screen and sampled into target positions; shapes like the sphere, the network or the compass are computed every frame. Overlapping points add up their light, and each frame only partly erases the last one, which leaves the trails.',
+      specVoices: 'Voices', specLength: 'Length', specModel: 'Model', specTempo: 'Tempo',
+      specParticles: 'Particles', specCues: 'Cues', specFps: 'Frame rate',
+      onScreen: '{n} on this screen', perPlay: '{n} per play', fpsLive: '{n} fps, measured live',
+      moods: { warm: 'Warm', inward: 'Inward', hush: 'Hush', resolve: 'Resolve' },
+      recTitle: 'A real recording', recText: 'A recorded human voice, not a synthetic one. The text was matched with the recording word by word, so the captions and the light can follow it.',
+      recMusicTitle: 'The one in the recording', recMusicText: 'The music is part of the recording. The engine’s synthesizer stays off, and the light follows the loudness of the real audio.',
+      specSource: 'Source', specRecording: 'Original recording',
+    },
+    es: {
+      voice: 'Voz', language: 'Idioma', play: 'Reproducir', ready: 'Preparando…', readTranscript: 'Leer la transcripción',
+      playAgain: 'Volver a reproducir', hearAs: 'Escúchalo con {name}', notesLink: 'Notas', theEnd: 'Fin',
+      outroTitle: 'Gracias por verlo.', notesEyebrow: 'Notas', notesTitle: 'Cómo se hizo',
+      transcript: 'Transcripción', tapLine: 'Toca cualquier línea para reproducir desde ahí.',
+      captionsOnly: 'La voz no se ha podido reproducir aquí; solo subtítulos.', noSound: 'Aquí no hay sonido; solo subtítulos.',
+      pause: 'Pausa', resume: 'Continuar', next: 'Capítulo siguiente', chord: 'acorde', download: 'Descargar en un solo archivo',
+      voiceLabel: 'Voz', voiceTitle: 'Una voz de código abierto',
+      voiceText: 'Kokoro, un pequeño modelo de texto a voz de pesos abiertos, leyó las {n} frases del guion una a una. Se unieron con pausas medidas para que los subtítulos y la luz puedan seguirlas.',
+      musicLabel: 'Música', musicTitle: 'Compuesta en directo en tu navegador',
+      musicText: 'Sin muestras ni grabaciones. Un pequeño sintetizador hecho con la Web Audio API toca bucles de acordes, un bajo suave y una melodía pentatónica que avanza al azar, así que nunca suena igual. Cada capítulo marca un ambiente, y la música baja cuando habla la voz.',
+      lightLabel: 'Luz', lightTitle: 'Puntos que encuentran su sitio',
+      lightText: 'Un sistema de partículas en un canvas 2D, escrito desde cero. Las palabras se dibujan fuera de la pantalla y se convierten en puntos de destino; formas como la esfera, la red o la brújula se calculan en cada fotograma. Los puntos que se solapan suman su luz, y cada fotograma borra solo en parte el anterior, lo que deja la estela.',
+      specVoices: 'Voces', specLength: 'Duración', specModel: 'Modelo', specTempo: 'Tempo',
+      specParticles: 'Partículas', specCues: 'Indicaciones', specFps: 'Fotogramas',
+      onScreen: '{n} en esta pantalla', perPlay: '{n} por reproducción', fpsLive: '{n} fps, medidos en directo',
+      moods: { warm: 'Cálido', inward: 'Íntimo', hush: 'Susurro', resolve: 'Resolución' },
+      recTitle: 'Una grabación real', recText: 'Una voz humana grabada, no sintética. El texto se emparejó con la grabación palabra por palabra, para que los subtítulos y la luz puedan seguirla.',
+      recMusicTitle: 'La de la grabación', recMusicText: 'La música forma parte de la grabación. El sintetizador del motor está apagado y la luz sigue el volumen real del audio.',
+      specSource: 'Origen', specRecording: 'Grabación original',
+    },
+  };
+
+  const $ = (id) => document.getElementById(id);
+  const stage = $('stage'), canvas = $('field'), ctx = canvas.getContext('2d');
+  const intro = $('intro'), outro = $('outro'), capBox = $('captions'), capEl = $('caption');
+  const transport = $('transport'), pauseBtn = $('pause'), nextBtn = $('next'), tcEl = $('tc'), chordEl = $('chord'), noteEl = $('t-note');
+  const progress = $('progress'), progBar = $('progress-bar'), renderView = $('render-view');
+  const chapterCard = $('chapter-card'), chapterNum = $('chapter-num'), chapterName = $('chapter-name');
+  const playBtn = $('play'), playLabel = $('play-label'), replayBtn = $('replay'), swapBtn = $('swap-voice'), swapLangBtn = $('swap-lang');
+  const REDUCED = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const FONT = '"Bricolage Grotesque", "Avenir Next", "Segoe UI", system-ui, sans-serif';
+  const LEAD = 2.2; // seconds of music before the first word
+
+  const pickLang = () => {
+    const prefs = (navigator.languages || [navigator.language || 'en']).map((l) => String(l).slice(0, 2).toLowerCase());
+    return prefs.find((p) => SHOW.languages.includes(p)) || SHOW.languages[0];
+  };
+  let lang = pickLang();
+  let voice = SHOW.langs[lang].order[0];
+  const L = () => SHOW.langs[lang];
+  const V = () => L().voices[voice];
+  const TX = () => L().texts;
+  const REC = () => V().track || null; // set when the voice is a real recording
+  const S = () => Object.assign({}, UI.en, UI[lang] || {});
+  const fill = (s, vars) => s.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? vars[k] : m));
+
+  let state = 'rest'; // rest | loading | playing | paused | ended
+  let tl = null, narrStart = 0, events = [], evi = 0, capTimer = 0, cardTimer = 0, voiceReady = false;
+  let level = 0, vEnv = 0, energy = 0;
+  let cue = { type: 'drift' }, imgTimer = 0, pAlpha = 1, pAlphaT = 1, shapeT0 = 0;
+  let CHAPTERS = [];
+
+  function b64ToBuf(s) {
+    const bin = atob(s), n = bin.length, u = new Uint8Array(n);
+    for (let i = 0; i < n; i++) u[i] = bin.charCodeAt(i);
+    return u.buffer;
+  }
+
+  /* ================= particles ================= */
+  const MAX_N = 4200;
+  const px = new Float32Array(MAX_N), py = new Float32Array(MAX_N);
+  const vx = new Float32Array(MAX_N), vy = new Float32Array(MAX_N);
+  const tx = new Float32Array(MAX_N), ty = new Float32Array(MAX_N);
+  const kmul = new Float32Array(MAX_N), ph = new Float32Array(MAX_N), rad = new Float32Array(MAX_N);
+  const lx = new Float32Array(MAX_N), ly = new Float32Array(MAX_N), lz = new Float32Array(MAX_N);
+  const spd = new Float32Array(MAX_N), dsc = new Float32Array(MAX_N).fill(1);
+  const has = new Uint8Array(MAX_N), base = new Uint8Array(MAX_N), colr = new Uint8Array(MAX_N), kind = new Uint8Array(MAX_N);
+  const order = new Uint16Array(MAX_N);
+  let N = 0, W = 0, H = 0, DPR = 1, seeded = false, nDyn = 0;
+
+  const PALETTE = [[255, 201, 143], [255, 138, 76], [237, 230, 220], [169, 184, 216]]; // amber, ember, paper, moon
+  const WEIGHTS = [0.44, 0.24, 0.2, 0.12];
+  function sprite(rgb) {
+    const c = document.createElement('canvas');
+    c.width = c.height = 32;
+    const g = c.getContext('2d');
+    const gr = g.createRadialGradient(16, 16, 0, 16, 16, 16);
+    const s = rgb.join(',');
+    gr.addColorStop(0, `rgba(${s},1)`);
+    gr.addColorStop(0.22, `rgba(${s},.85)`);
+    gr.addColorStop(0.5, `rgba(${s},.2)`);
+    gr.addColorStop(1, `rgba(${s},0)`);
+    g.fillStyle = gr;
+    g.fillRect(0, 0, 32, 32);
+    return c;
+  }
+  let sprites = PALETTE.map(sprite);
+  const RAMP_BASE = {}, TINY = {};
+  for (const k of Object.keys(SHOW.images || {})) {
+    const img = SHOW.images[k];
+    RAMP_BASE[k] = sprites.length;
+    sprites = sprites.concat(img.ramp.map(sprite));
+    const im = new Image();
+    im.src = img.tiny;
+    TINY[k] = im;
+    new Image().src = img.src; // warm the cache
+  }
+  const SPRITES = sprites;
+
+  function pickColor() {
+    let r = Math.random();
+    for (let i = 0; i < WEIGHTS.length; i++) { r -= WEIGHTS[i]; if (r <= 0) return i; }
+    return 0;
+  }
+  function seedAll() {
+    const small = W < 600;
+    for (let i = 0; i < MAX_N; i++) {
+      px[i] = Math.random() * W; py[i] = Math.random() * H; vx[i] = vy[i] = 0; has[i] = 0;
+      base[i] = colr[i] = pickColor();
+      kmul[i] = 0.65 + Math.random() * 0.7;
+      ph[i] = Math.random();
+      rad[i] = (small ? 3.1 : 3.7) * (0.7 + Math.random() * 0.6);
+    }
+    seeded = true;
+  }
+  function resize() {
+    const r = stage.getBoundingClientRect();
+    const nw = Math.max(1, Math.round(r.width)), nh = Math.max(1, Math.round(r.height));
+    if (nw === W && nh === H) return;
+    const ow = W, oh = H;
+    W = nw; H = nh;
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(W * DPR);
+    canvas.height = Math.round(H * DPR);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    if (!seeded) seedAll();
+    else if (ow && oh) for (let i = 0; i < MAX_N; i++) { px[i] *= W / ow; py[i] *= H / oh; }
+    N = Math.round(Math.min(MAX_N, Math.max(2000, (W * H) / 170)));
+    applyCue(cue, 0);
+    const n = $('spec-n');
+    if (n) n.textContent = fill(S().onScreen, { n: N.toLocaleString(lang) });
+  }
+
+  const off = document.createElement('canvas');
+  const octx = off.getContext('2d', { willReadFrequently: true });
+  function offscreen(w, h) {
+    if (off.width !== w || off.height !== h) { off.width = w; off.height = h; } else octx.clearRect(0, 0, w, h);
+    return octx;
+  }
+  // Where shapes form: above whichever panel is showing, else between the chapter card and the captions.
+  function box() {
+    const panel = state === 'ended' ? outro : (state === 'rest' || state === 'loading') ? intro : null;
+    const top = panel ? 14 : 70;
+    let yMax = H * 0.7;
+    if (panel && !panel.hidden) yMax = Math.min(H - 40, panel.offsetTop + 70);
+    const h = Math.max(120, yMax - top);
+    return { x: 16, y: top, w: Math.max(40, W - 32), h, cx: W / 2, cy: top + h / 2 };
+  }
+
+  function textPoints(str) {
+    const b = box();
+    const w = Math.floor(b.w), h = Math.floor(b.h);
+    const o = offscreen(w, h);
+    o.textAlign = 'left';
+    o.textBaseline = 'alphabetic';
+    o.font = `800 100px ${FONT}`;
+    const m = o.measureText(str);
+    const asc = m.actualBoundingBoxAscent || 74, desc = m.actualBoundingBoxDescent || 20;
+    const tw = Math.max(1, (m.actualBoundingBoxLeft || 0) + (m.actualBoundingBoxRight || m.width));
+    const fs = Math.min((100 * w * 0.9) / tw, (100 * h * 0.78) / (asc + desc), W < 600 ? 190 : 280);
+    const k = fs / 100;
+    o.font = `800 ${fs.toFixed(1)}px ${FONT}`;
+    o.textAlign = 'center';
+    o.fillStyle = '#fff';
+    o.fillText(str, w / 2, h / 2 + ((asc - desc) * k) / 2);
+    const d = o.getImageData(0, 0, w, h).data;
+    let area = 0;
+    for (let y = 0; y < h; y += 2) for (let x = 0; x < w; x += 2) if (d[(y * w + x) * 4 + 3] > 127) area += 4;
+    const step = Math.max(1.4, Math.min(11, Math.sqrt(area / (N * 0.9))));
+    const pts = [];
+    for (let y = step / 2; y < h; y += step) {
+      for (let x = step / 2; x < w; x += step) {
+        const jx = x + (Math.random() - 0.5) * step * 0.7, jy = y + (Math.random() - 0.5) * step * 0.7;
+        const ix = jx | 0, iy = jy | 0;
+        if (ix >= 0 && iy >= 0 && ix < w && iy < h && d[(iy * w + ix) * 4 + 3] > 127) pts.push(b.x + jx, b.y + jy);
+      }
+    }
+    return pts;
+  }
+
+  function imageRect(key) {
+    const b = box(), ar = (SHOW.images[key] && SHOW.images[key].aspect) || 1;
+    let w = Math.min(b.w, b.h * 1.04 * ar), h = w / ar;
+    if (h > b.h * 1.04) { h = b.h * 1.04; w = h * ar; }
+    return { x: b.cx - w / 2, y: b.cy - h / 2, w: Math.floor(w), h: Math.floor(h) };
+  }
+  function imagePoints(key) {
+    const img = SHOW.images[key];
+    if (!img) return null;
+    const r = imageRect(key);
+    if (renderView.getAttribute('src') !== img.src) renderView.setAttribute('src', img.src);
+    Object.assign(renderView.style, { left: r.x + 'px', top: r.y + 'px', width: r.w + 'px', height: r.h + 'px' });
+    const im = TINY[key];
+    if (!im || !im.complete || !im.naturalWidth) return null;
+    const Tw = 200, Th = Math.max(20, Math.round(200 / (img.aspect || 1)));
+    const o = offscreen(Tw, Th);
+    o.drawImage(im, 0, 0, Tw, Th);
+    const d = o.getImageData(0, 0, Tw, Th).data;
+    const pts = [], cols = [], Lr = img.ramp.length, rb = RAMP_BASE[key];
+    for (let y = 0; y < Th; y++) {
+      for (let x = 0; x < Tw; x++) {
+        const k = (y * Tw + x) * 4;
+        const lum = (0.2126 * d[k] + 0.7152 * d[k + 1] + 0.0722 * d[k + 2]) / 255;
+        if (lum < 0.1) continue;
+        pts.push(r.x + ((x + Math.random()) / Tw) * r.w, r.y + ((y + Math.random()) / Th) * r.h);
+        cols.push(rb + Math.min(Lr - 1, Math.floor(lum * Lr)));
+      }
+    }
+    return { pts, cols };
+  }
+
+  function shuffleOrder() {
+    for (let i = 0; i < N; i++) order[i] = i;
+    for (let i = N - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; const t = order[i]; order[i] = order[j]; order[j] = t; }
+  }
+  function assign(pts, cols) {
+    const count = pts.length / 2;
+    const idx = new Uint32Array(count);
+    for (let i = 0; i < count; i++) idx[i] = i;
+    for (let i = count - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; const t = idx[i]; idx[i] = idx[j]; idx[j] = t; }
+    const n = Math.min(count, Math.floor(N * 0.94));
+    shuffleOrder();
+    for (let j = 0; j < N; j++) {
+      const i = order[j];
+      dsc[i] = 1;
+      if (j < n) { const p = idx[j]; tx[i] = pts[p * 2]; ty[i] = pts[p * 2 + 1]; has[i] = 1; colr[i] = cols ? cols[p] : base[i]; }
+      else { has[i] = 0; colr[i] = base[i]; }
+    }
+    for (let i = N; i < MAX_N; i++) has[i] = 0;
+  }
+  function release() { for (let i = 0; i < MAX_N; i++) { has[i] = 0; colr[i] = base[i]; dsc[i] = 1; } }
+
+  /* ----- computed shapes: local coordinates are set once per cue, targets every frame ----- */
+  const FRAC = { wave: 0.88, ring: 0.9, sphere: 0.9, layers: 0.9, many: 0.9, compass: 0.92, heart: 0.9,
+    tree: 0.92, gift: 0.9, gifts: 0.92, snow: 0.6, flake: 0.9, star: 0.9 };
+  // Edge of a five-pointed star at angle a (0 = a point), for outer radius 1 and the given inner radius.
+  const S36 = Math.sin(Math.PI / 5), C36 = Math.cos(Math.PI / 5);
+  function starEdge(a, inner) {
+    const sector = (Math.PI * 2) / 5;
+    let th = ((a % sector) + sector) % sector;
+    if (th > sector / 2) th = sector - th;
+    return (inner * S36) / (Math.cos(th) * inner * S36 - Math.sin(th) * (inner * C36 - 1));
+  }
+  function starPoint(R) { const a = R() * Math.PI * 2, r = Math.sqrt(R()) * starEdge(a, 0.45); return [Math.sin(a) * r, -Math.cos(a) * r]; }
+  // A point on a rectangle: mostly on its outline, so the shape reads with few dots.
+  function rectPoint(R, x0, y0, x1, y1, edge) {
+    if (R() > edge) return [x0 + R() * (x1 - x0), y0 + R() * (y1 - y0)];
+    const w = x1 - x0, h = y1 - y0, p = R() * 2 * (w + h);
+    if (p < w) return [x0 + p, y0];
+    if (p < w + h) return [x1, y0 + p - w];
+    if (p < 2 * w + h) return [x1 - (p - w - h), y1];
+    return [x0, y1 - (p - 2 * w - h)];
+  }
+  // One gift in local coordinates: body from y -0.4 to 1, lid above it, ribbons and a bow. kind: 0 body, 1 lid, 2 ribbon, 3 bow, 4 spark.
+  function giftPoint(i, R, sparks) {
+    const q = R();
+    let p;
+    if (sparks && q < 0.24) { kind[i] = 4; lx[i] = R() * 2 - 1; ly[i] = R(); spd[i] = 0.16 + R() * 0.2; colr[i] = R() < 0.6 ? 0 : 2; dsc[i] = 0.8; return; }
+    if (q < 0.5) { kind[i] = 0; p = rectPoint(R, -1, -0.4, 1, 1, 0.62); colr[i] = R() < 0.7 ? 3 : 2; }
+    else if (q < 0.66) { kind[i] = 1; p = rectPoint(R, -1.12, -0.74, 1.12, -0.4, 0.7); colr[i] = 2; }
+    else if (q < 0.8) { kind[i] = 0; p = [(R() * 2 - 1) * 0.13, -0.4 + R() * 1.4]; colr[i] = 1; }
+    else if (q < 0.87) { kind[i] = 1; p = [(R() * 2 - 1) * 0.13, -0.74 + R() * 0.34]; colr[i] = 1; }
+    else {
+      const side = R() < 0.5 ? -1 : 1, a = R() * Math.PI * 2, rr = 0.86 + R() * 0.14; // two loops of the bow
+      const ex = Math.cos(a) * 0.34 * rr, ey = Math.sin(a) * 0.19 * rr, c = Math.cos(0.42), sn = Math.sin(0.42) * side;
+      kind[i] = 3; p = [side * 0.36 + ex * c + ey * sn, -0.96 - ex * sn + ey * c]; colr[i] = R() < 0.7 ? 1 : 0;
+    }
+    lx[i] = p[0]; ly[i] = p[1];
+  }
+  let NODES = [], EDGES = [], ringsK = 12, gridCols = 3;
+  function setupDynamic(c) {
+    shuffleOrder();
+    const n = (nDyn = Math.floor(N * FRAC[c.type]));
+    for (let j = 0; j < N; j++) { const i = order[j]; has[i] = j < n ? 1 : 0; colr[i] = base[i]; dsc[i] = 1; kind[i] = 0; }
+    const R = Math.random;
+    if (c.type === 'sphere') {
+      const golden = Math.PI * (3 - Math.sqrt(5));
+      for (let j = 0; j < n; j++) {
+        const i = order[j], y = 1 - (2 * (j + 0.5)) / n, r = Math.sqrt(1 - y * y), th = golden * j;
+        lx[i] = Math.cos(th) * r; ly[i] = y; lz[i] = Math.sin(th) * r;
+      }
+    } else if (c.type === 'layers') {
+      const counts = W < 600 ? [3, 5, 5, 2] : [4, 6, 6, 6, 3];
+      NODES = []; EDGES = [];
+      const colStart = [];
+      counts.forEach((cnt, ci) => {
+        colStart.push(NODES.length);
+        for (let k = 0; k < cnt; k++) NODES.push({ x: -1 + (2 * ci) / (counts.length - 1), y: cnt === 1 ? 0 : -1 + (2 * k) / (cnt - 1) });
+      });
+      for (let ci = 0; ci < counts.length - 1; ci++) {
+        for (let a = 0; a < counts[ci]; a++) for (let bb = 0; bb < counts[ci + 1]; bb++) EDGES.push([colStart[ci] + a, colStart[ci + 1] + bb]);
+      }
+      const nNodes = Math.floor(n * 0.42);
+      for (let j = 0; j < n; j++) {
+        const i = order[j];
+        if (j < nNodes) { kind[i] = 0; lx[i] = j % NODES.length; ly[i] = R() * Math.PI * 2; lz[i] = Math.sqrt(R()); colr[i] = R() < 0.6 ? 0 : 2; }
+        else { kind[i] = 1; lx[i] = j % EDGES.length; ly[i] = R(); spd[i] = 0.18 + R() * 0.22; colr[i] = 3; dsc[i] = 0.62; }
+      }
+    } else if (c.type === 'many') {
+      gridCols = W < 600 ? 3 : 6;
+      ringsK = gridCols * (W < 600 ? 4 : 3);
+      const per = n / ringsK;
+      for (let j = 0; j < n; j++) { const i = order[j]; lx[i] = j % ringsK; ly[i] = (Math.floor(j / ringsK) / per) * Math.PI * 2; }
+    } else if (c.type === 'compass') {
+      const nRing = Math.floor(n * 0.42), nTick = Math.floor(n * 0.12), nNeedle = Math.floor(n * 0.42);
+      for (let j = 0; j < n; j++) {
+        const i = order[j];
+        if (j < nRing) { kind[i] = 0; lx[i] = (j / nRing) * Math.PI * 2; ly[i] = 1 + (R() - 0.5) * 0.05; }
+        else if (j < nRing + nTick) {
+          const tk = j % 32, card = tk % 8 === 0;
+          kind[i] = 1; lx[i] = (tk / 32) * Math.PI * 2; ly[i] = card ? 0.68 + R() * 0.22 : 0.8 + R() * 0.1;
+          colr[i] = tk === 0 ? 1 : 2;
+        } else if (j < nRing + nTick + nNeedle) {
+          const u = R() * 2 - 1, v = (R() * 2 - 1) * (1 - Math.abs(u));
+          kind[i] = 2; lx[i] = u; ly[i] = v; colr[i] = u > 0 ? 1 : 3;
+        } else { kind[i] = 3; lx[i] = R() * Math.PI * 2; ly[i] = Math.sqrt(R()); colr[i] = 2; }
+      }
+    } else if (c.type === 'heart') {
+      let j = 0;
+      while (j < n) {
+        const x = (R() * 2 - 1) * 1.15, y = R() * 2.3 - 1.05;
+        const q = x * x + y * y - 1;
+        if (q * q * q - x * x * y * y * y <= 0) { const i = order[j]; lx[i] = x; ly[i] = y; colr[i] = R() < 0.6 ? 1 : 0; j++; }
+      }
+    } else if (c.type === 'tree') {
+      // Local y runs from -1 (the star) down to 1 (the foot). kind: 0 branches, 1 lights, 2 star, 3 trunk.
+      const tiers = [[-0.78, -0.2, 0.44], [-0.46, 0.24, 0.64], [-0.1, 0.72, 0.84]];
+      const lights = [];
+      tiers.forEach(([y0, y1, hw], k) => { for (let m = 0; m < 3 + k; m++) { const v = 0.45 + 0.5 * R(); lights.push([(R() * 2 - 1) * hw * v * 0.8, y0 + (y1 - y0) * v]); } });
+      for (let j = 0; j < n; j++) {
+        const i = order[j], q = R();
+        if (q < 0.6) {
+          const [y0, y1, hw] = tiers[(R() * 3) | 0];
+          let v = Math.sqrt(R()), u = R() * 2 - 1;
+          if (R() < 0.55) { if (R() < 0.45) v = 1; else u = R() < 0.5 ? -1 : 1; } // outline
+          kind[i] = 0; lx[i] = u * hw * v; ly[i] = y0 + (y1 - y0) * v; colr[i] = R() < 0.72 ? 3 : 2; dsc[i] = 0.85;
+        } else if (q < 0.8) {
+          const L = lights[(R() * lights.length) | 0], a = R() * Math.PI * 2, rr = Math.sqrt(R()) * 0.05;
+          kind[i] = 1; lx[i] = L[0] + Math.cos(a) * rr; ly[i] = L[1] + Math.sin(a) * rr; lz[i] = (L[0] * 31 + L[1] * 17) % 6.283; colr[i] = R() < 0.5 ? 1 : 0;
+        } else if (q < 0.93) { const p = starPoint(R); kind[i] = 2; lx[i] = p[0] * 0.2; ly[i] = -0.84 + p[1] * 0.2; colr[i] = 0; }
+        else { kind[i] = 3; lx[i] = (R() * 2 - 1) * 0.09; ly[i] = 0.72 + R() * 0.24; colr[i] = 2; dsc[i] = 0.8; }
+      }
+    } else if (c.type === 'gift' || c.type === 'gifts') {
+      gridCols = W < 600 ? 3 : 5;
+      ringsK = c.type === 'gift' ? 1 : gridCols * 2;
+      for (let j = 0; j < n; j++) { const i = order[j]; giftPoint(i, R, !!c.open); lz[i] = j % ringsK; }
+    } else if (c.type === 'snow') {
+      for (let j = 0; j < n; j++) { const i = order[j]; lx[i] = R(); ly[i] = R(); lz[i] = 0.4 + R(); spd[i] = 0.028 + R() * 0.045; colr[i] = R() < 0.65 ? 2 : 3; }
+    } else if (c.type === 'flake') {
+      // Six arms; each has a spine and three pairs of side branches. Stored in the arm's own frame, lz = which arm.
+      const twigs = [[0.34, 0.3], [0.58, 0.24], [0.8, 0.13]];
+      for (let j = 0; j < n; j++) {
+        const i = order[j], q = R();
+        let x, y;
+        if (q < 0.4) { x = R(); y = 0; }
+        else if (q < 0.9) { const tw = twigs[(R() * 3) | 0], d = R() * tw[1], sd = R() < 0.5 ? -1 : 1; x = tw[0] + d * 0.5; y = sd * d * 0.866; }
+        else { x = 0.1732; y = (R() - 0.5) * 0.2; } // one side of a small hexagon at the centre
+        lx[i] = x + (R() - 0.5) * 0.014; ly[i] = y + (R() - 0.5) * 0.014; lz[i] = j % 6; colr[i] = x > 0.9 ? 0 : R() < 0.6 ? 2 : 3;
+      }
+    } else if (c.type === 'star') {
+      // kind 0: the star itself; kind 1: glints around it that fade in and out.
+      for (let j = 0; j < n; j++) {
+        const i = order[j];
+        if (R() < 0.74) { const p = starPoint(R); kind[i] = 0; lx[i] = p[0]; ly[i] = p[1]; colr[i] = R() < 0.7 ? 0 : 2; }
+        else { kind[i] = 1; lx[i] = R() * Math.PI * 2; ly[i] = 1.05 + R() * 0.75; lz[i] = R() * 6.283; colr[i] = R() < 0.5 ? 2 : 3; }
+      }
+    }
+  }
+
+  function dynTargets(t) {
+    const b = box(), n = nDyn, tau = t - shapeT0;
+    if (cue.type === 'wave') {
+      const rows = 5, gap = Math.min(22, b.h / 9), per = n / rows;
+      const amp = Math.min(b.h * 0.22, 90) * (0.45 + level * 1.6);
+      for (let j = 0; j < n; j++) {
+        const i = order[j], row = j % rows, u = (Math.floor(j / rows) + 0.5) / per;
+        tx[i] = b.x + 8 + u * (b.w - 16);
+        ty[i] = b.cy + (row - (rows - 1) / 2) * gap + amp * Math.sin(u * Math.PI * 3.2 + t * 1.7 + row * 0.55) * (0.6 + 0.4 * Math.sin(t * 0.6 + row));
+      }
+    } else if (cue.type === 'ring') {
+      const R = Math.min(b.w, b.h) * 0.42, radii = [0.5, 0.74, 1.0], per = n / 3;
+      for (let j = 0; j < n; j++) {
+        const i = order[j], ring = j % 3;
+        const a = (Math.floor(j / 3) / per) * Math.PI * 2 + t * 0.18 * (ring === 1 ? -1 : 1);
+        const r = R * radii[ring] * (1 + (vEnv * 0.22 * (ring + 1)) / 1.5 + 0.035 * Math.sin(a * 7 + t * 2.3 + ring));
+        tx[i] = b.cx + r * Math.cos(a);
+        ty[i] = b.cy + r * Math.sin(a);
+      }
+    } else if (cue.type === 'sphere') {
+      const R = Math.min(b.w, b.h) * 0.42 * (1 + vEnv * 0.06);
+      const a = tau * 0.35 + 0.6, ca = Math.cos(a), sa = Math.sin(a), tilt = 0.38, ct = Math.cos(tilt), st = Math.sin(tilt);
+      for (let j = 0; j < n; j++) {
+        const i = order[j];
+        const x1 = lx[i] * ca + lz[i] * sa, z1 = -lx[i] * sa + lz[i] * ca;
+        const y2 = ly[i] * ct - z1 * st, z2 = ly[i] * st + z1 * ct;
+        const p = 2.8 / (2.8 + z2);
+        tx[i] = b.cx + x1 * R * p;
+        ty[i] = b.cy - y2 * R * p;
+        dsc[i] = 0.45 + 0.55 * (1 - (z2 + 1) / 2);
+      }
+    } else if (cue.type === 'layers') {
+      const sx = b.w * 0.4, sy = Math.min(b.h * 0.38, b.w * 0.55), nr = Math.min(b.w, b.h) * 0.032 * (1 + vEnv * 0.6);
+      for (let j = 0; j < n; j++) {
+        const i = order[j];
+        if (kind[i] === 0) {
+          const nd = NODES[lx[i] | 0];
+          tx[i] = b.cx + nd.x * sx + Math.cos(ly[i]) * lz[i] * nr;
+          ty[i] = b.cy + nd.y * sy + Math.sin(ly[i]) * lz[i] * nr;
+        } else {
+          const e = EDGES[lx[i] | 0], A = NODES[e[0]], B = NODES[e[1]];
+          const u = (ly[i] + tau * spd[i]) % 1;
+          tx[i] = b.cx + (A.x + (B.x - A.x) * u) * sx;
+          ty[i] = b.cy + (A.y + (B.y - A.y) * u) * sy;
+        }
+      }
+    } else if (cue.type === 'many') {
+      const rows = Math.ceil(ringsK / gridCols), cw = b.w / gridCols, chh = b.h / rows;
+      const R = Math.min(cw, chh) * 0.3;
+      for (let j = 0; j < n; j++) {
+        const i = order[j], k = lx[i] | 0, col = k % gridCols, row = (k / gridCols) | 0;
+        const cx = b.x + (col + 0.5) * cw, cy = b.y + (row + 0.5) * chh;
+        const a = ly[i] + t * 0.5 * (k % 2 ? 1 : -1);
+        const r = R * (1 + 0.14 * Math.sin(t * 2.1 + k * 1.37) + vEnv * 0.12);
+        tx[i] = cx + r * Math.cos(a);
+        ty[i] = cy + r * Math.sin(a);
+      }
+    } else if (cue.type === 'compass') {
+      const R = Math.min(b.w, b.h) * 0.42, Ln = R * 0.74, Wd = R * 0.1;
+      const th = (cue.off || 0) + 1.15 * Math.exp(-1.0 * tau) * Math.cos(3.1 * tau) + vEnv * 0.03 * Math.sin(t * 9);
+      const dx = Math.sin(th), dy = -Math.cos(th); // needle direction, 0 = north (up)
+      for (let j = 0; j < n; j++) {
+        const i = order[j];
+        if (kind[i] === 0) { tx[i] = b.cx + Math.cos(lx[i]) * R * ly[i]; ty[i] = b.cy + Math.sin(lx[i]) * R * ly[i]; }
+        else if (kind[i] === 1) { const a = lx[i] - Math.PI / 2; tx[i] = b.cx + Math.cos(a) * R * ly[i]; ty[i] = b.cy + Math.sin(a) * R * ly[i]; }
+        else if (kind[i] === 2) { const u = lx[i] * Ln, v = ly[i] * Wd; tx[i] = b.cx + dx * u - dy * v; ty[i] = b.cy + dy * u + dx * v; }
+        else { tx[i] = b.cx + Math.cos(lx[i]) * ly[i] * R * 0.06; ty[i] = b.cy + Math.sin(lx[i]) * ly[i] * R * 0.06; }
+      }
+    } else if (cue.type === 'heart') {
+      const Sz = Math.min(b.w, b.h) * 0.36;
+      const phase = (tau * 1.2) % 1; // 72 BPM
+      const pulse = Math.exp(-phase * 9) + (phase > 0.28 ? 0.55 * Math.exp(-(phase - 0.28) * 12) : 0);
+      const sc = Sz * (1 + 0.06 * pulse + vEnv * 0.03);
+      for (let j = 0; j < n; j++) { const i = order[j]; tx[i] = b.cx + lx[i] * sc; ty[i] = b.cy - (ly[i] - 0.12) * sc; }
+    } else if (cue.type === 'tree') {
+      const Sz = Math.min(b.h * 0.48, b.w * 0.56), sway = Math.sin(t * 0.7) * 0.025;
+      for (let j = 0; j < n; j++) {
+        const i = order[j];
+        let x = lx[i] + sway * (1 - ly[i]) * 0.5, y = ly[i];
+        if (kind[i] === 1) dsc[i] = 0.75 + 0.55 * Math.sin(t * 2.6 + lz[i]) + vEnv * 0.3;
+        else if (kind[i] === 2) { const k = 1 + vEnv * 0.3 + 0.06 * Math.sin(t * 3.1); x = lx[i] * k + sway; y = -0.84 + (ly[i] + 0.84) * k; }
+        tx[i] = b.cx + x * Sz;
+        ty[i] = b.cy + y * Sz;
+      }
+    } else if (cue.type === 'gift' || cue.type === 'gifts') {
+      const one = ringsK === 1, rows = one ? 1 : 2, cols = one ? 1 : gridCols;
+      const cw = b.w / cols, chh = b.h / rows;
+      const base = (one ? Math.min(b.w * 0.34, b.h * 0.36) : Math.min(cw * 0.3, chh * 0.3)) * (cue.open ? 0.78 : 1); // an open lid needs room above
+      const lift = cue.open ? Math.min(1, Math.max(0, (tau - 0.9) / 1.6)) : 0, up = lift * lift * (3 - 2 * lift);
+      for (let j = 0; j < n; j++) {
+        const i = order[j], k = lz[i] | 0;
+        const cx = b.x + ((k % cols) + 0.5) * cw, cy = b.y + (((k / cols) | 0) + 0.5) * chh + base * (cue.open ? 0.5 : 0.12);
+        const sc = base * (1 + 0.035 * Math.sin(t * 1.6 + k * 1.37) + vEnv * 0.04);
+        let x = lx[i], y = ly[i];
+        if (kind[i] === 4) { // sparks rising out of the open box
+          const u = (ly[i] + tau * spd[i]) % 1, show = up * Math.min(1, u * 6) * (1 - u);
+          x = lx[i] * (0.25 + u * 1.5) + 0.12 * Math.sin(t * 2 + lx[i] * 9);
+          y = -0.45 - u * 2.3;
+          dsc[i] = Math.max(0.02, show * 1.5);
+        } else if (up && (kind[i] === 1 || kind[i] === 3)) { // the lid and the bow swing open
+          const a = -0.42 * up, px0 = x + 1.12, py0 = y + 0.4;
+          x = -1.12 + px0 * Math.cos(a) - py0 * Math.sin(a);
+          y = -0.4 + px0 * Math.sin(a) + py0 * Math.cos(a) - 0.22 * up;
+        }
+        tx[i] = cx + x * sc;
+        ty[i] = cy + y * sc;
+      }
+    } else if (cue.type === 'snow') {
+      const top = -20, span = Math.max(b.y + b.h, H * 0.72) + 50;
+      for (let j = 0; j < n; j++) {
+        const i = order[j], u = (ly[i] + tau * spd[i]) % 1;
+        tx[i] = lx[i] * W + Math.sin(t * 0.55 + ph[i] * 6.283) * 22 * lz[i];
+        ty[i] = top + u * span;
+        dsc[i] = Math.max(0.02, Math.min(1, u * 9, (1 - u) * 7)) * (0.55 + 0.5 * lz[i]); // fade at both ends hides the jump back to the top
+      }
+    } else if (cue.type === 'flake') {
+      const R = Math.min(b.w, b.h) * 0.46 * (1 + vEnv * 0.05), rot = tau * 0.09 - Math.PI / 2;
+      for (let j = 0; j < n; j++) {
+        const i = order[j], a = rot + (lz[i] * Math.PI) / 3, ca = Math.cos(a), sa = Math.sin(a);
+        tx[i] = b.cx + (lx[i] * ca - ly[i] * sa) * R;
+        ty[i] = b.cy + (lx[i] * sa + ly[i] * ca) * R;
+      }
+    } else if (cue.type === 'star') {
+      const R = Math.min(b.w, b.h) * 0.3, k = 1 + vEnv * 0.1 + 0.03 * Math.sin(t * 2.2), rot = Math.sin(t * 0.45) * 0.1;
+      const cr = Math.cos(rot), sr = Math.sin(rot);
+      for (let j = 0; j < n; j++) {
+        const i = order[j];
+        if (kind[i] === 0) { tx[i] = b.cx + (lx[i] * cr - ly[i] * sr) * R * k; ty[i] = b.cy + (lx[i] * sr + ly[i] * cr) * R * k; }
+        else {
+          const tw = 0.5 + 0.5 * Math.sin(t * 1.9 + lz[i]), r = R * (ly[i] + 0.12 * tw);
+          tx[i] = b.cx + Math.cos(lx[i] + t * 0.05) * r; ty[i] = b.cy + Math.sin(lx[i] + t * 0.05) * r;
+          dsc[i] = 0.15 + 0.85 * tw * tw;
+        }
+      }
+    }
+  }
+
+  function applyCue(c, sound) {
+    cue = c;
+    shapeT0 = performance.now() / 1000;
+    clearTimeout(imgTimer);
+    if (c.type !== 'image') { renderView.classList.remove('on'); pAlphaT = 1; }
+    if (c.type === 'text') assign(textPoints(c.value));
+    else if (c.type === 'image') {
+      const r = imagePoints(c.src);
+      if (r) assign(r.pts, r.cols); else release();
+      imgTimer = setTimeout(() => { if (cue.type === 'image') { renderView.classList.add('on'); pAlphaT = 0.35; } }, REDUCED ? 200 : 1500);
+    } else if (FRAC[c.type]) setupDynamic(c);
+    else release();
+    if (sound && c.type !== 'drift') bell(sound);
+  }
+
+  function physics(t, dt) {
+    const K = REDUCED ? 0.008 : 0.016, damp = Math.pow(0.86, dt);
+    const wob = REDUCED ? 0.15 : 0.45 + energy * 2.6;
+    const drift = REDUCED ? 0.02 : 0.05;
+    for (let i = 0; i < N; i++) {
+      let ax, ay;
+      if (has[i]) {
+        const p = ph[i] * 40;
+        ax = (tx[i] + Math.sin(t * 1.7 + p) * wob - px[i]) * K * kmul[i];
+        ay = (ty[i] + Math.cos(t * 1.3 + p * 0.8) * wob - py[i]) * K * kmul[i];
+      } else {
+        const a = Math.sin(px[i] * 0.0045 + t * 0.21) * 2.1 + Math.cos(py[i] * 0.0052 - t * 0.17) * 2.1 + ph[i] * 0.8;
+        ax = Math.cos(a) * drift;
+        ay = Math.sin(a) * drift - 0.006;
+      }
+      vx[i] = (vx[i] + ax * dt) * damp;
+      vy[i] = (vy[i] + ay * dt) * damp;
+      px[i] += vx[i] * dt;
+      py[i] += vy[i] * dt;
+      if (!has[i]) {
+        if (px[i] < -12) px[i] += W + 24; else if (px[i] > W + 12) px[i] -= W + 24;
+        if (py[i] < -12) py[i] += H + 24; else if (py[i] > H + 12) py[i] -= H + 24;
+      }
+    }
+  }
+  function draw() {
+    ctx.globalCompositeOperation = 'destination-out';
+    ctx.fillStyle = cue.type === 'image' ? 'rgba(0,0,0,.45)' : 'rgba(0,0,0,.26)';
+    ctx.fillRect(0, 0, W, H);
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.globalAlpha = Math.max(0.05, Math.min(1, pAlpha));
+    const boost = (1 + energy * 0.55) * (cue.type === 'image' ? 0.72 : 1);
+    for (let i = 0; i < N; i++) {
+      const r = rad[i] * boost * dsc[i];
+      ctx.drawImage(SPRITES[colr[i]], px[i] - r, py[i] - r, r * 2, r * 2);
+    }
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = 'source-over';
+  }
+
+  /* ================= music ================= */
+  const BPM = 72, EIGHTH = 60 / BPM / 2;
+  const C = (name, pad, bass, tones) => ({ name, pad, bass, tones });
+  const DMAJ9 = C('Dmaj9', [50, 57, 61, 64, 66], 38, [62, 66, 69, 73, 76]);
+  const BM9 = C('Bm9', [47, 54, 57, 61, 62], 35, [59, 62, 66, 69, 73]);
+  const GMAJ9 = C('Gmaj9', [43, 50, 54, 57, 59], 31, [55, 59, 62, 66, 69]);
+  const A7SUS = C('A7sus4', [45, 52, 55, 62, 64], 33, [57, 62, 64, 67, 69]);
+  const GMAJ7 = C('Gmaj7', [43, 50, 54, 59, 62], 31, [55, 59, 62, 66, 67]);
+  const EM9 = C('Em9', [40, 50, 54, 55, 59], 28, [59, 62, 64, 66, 67]);
+  const FSM7 = C('F♯m7', [42, 49, 52, 57, 61], 30, [61, 64, 66, 69, 73]);
+  const D_FS = C('D/F♯', [42, 50, 57, 62, 64], 30, [62, 66, 69, 74, 76]);
+  const A7 = C('A7', [45, 52, 55, 61, 64], 33, [57, 61, 64, 67, 69]);
+  const MOODS = {
+    warm: { prog: [DMAJ9, BM9, GMAJ9, A7SUS], density: 1, lo: 0, hi: 8 },
+    inward: { prog: [BM9, GMAJ7, EM9, FSM7], density: 0.55, lo: 0, hi: 6 },
+    hush: { prog: [BM9, GMAJ7, EM9, FSM7], density: 0.22, lo: 0, hi: 4 },
+    resolve: { prog: [GMAJ9, D_FS, EM9, A7], density: 0.85, lo: 1, hi: 8 },
+  };
+  const PENTA = [62, 64, 66, 69, 71, 74, 76, 78, 81];
+  const mtof = (m) => 440 * Math.pow(2, (m - 69) / 12);
+
+  let actx = null, limiter = null, voiceBus = null, IR = null, music = null, gen = 0;
+  const ana = { node: null, buf: null };
+  let schedTimer = 0, nextNote = 0, stepN = 0, walk = 4, chordLog = [], musicEnd = Infinity, bellIdx = 0;
+  let curMood = 'warm', pendingMood = 'warm', barN = 0, curChord = null;
+
+  function makeIR(sec) {
+    const rate = actx.sampleRate, len = Math.floor(sec * rate);
+    const buf = actx.createBuffer(2, len, rate);
+    for (let ch = 0; ch < 2; ch++) {
+      const d = buf.getChannelData(ch);
+      let lp = 0;
+      for (let i = 0; i < len; i++) {
+        const t = i / len;
+        lp += (Math.random() * 2 - 1 - lp) * (0.4 - 0.3 * t);
+        d[i] = lp * Math.pow(1 - t, 2.4) * (i < rate * 0.012 ? i / (rate * 0.012) : 1);
+      }
+    }
+    return buf;
+  }
+  function ensureAudio() {
+    if (actx) return actx;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    try { actx = new AC({ latencyHint: 'playback' }); } catch (e) { try { actx = new AC(); } catch (e2) { return null; } }
+    limiter = actx.createDynamicsCompressor();
+    limiter.threshold.value = -4; limiter.knee.value = 4; limiter.ratio.value = 14;
+    limiter.attack.value = 0.003; limiter.release.value = 0.2;
+    limiter.connect(actx.destination);
+    voiceBus = actx.createGain();
+    voiceBus.gain.value = 1;
+    voiceBus.connect(limiter);
+    const an = actx.createAnalyser();
+    an.fftSize = 1024;
+    ana.node = an;
+    ana.buf = new Float32Array(an.fftSize);
+    // One silent frame inside the tap unlocks audio on iOS.
+    const b = actx.createBuffer(1, 1, actx.sampleRate), s = actx.createBufferSource();
+    s.buffer = b; s.connect(actx.destination); s.start(0);
+    IR = makeIR(3.2);
+    return actx;
+  }
+  function gain(v) { const g = actx.createGain(); g.gain.value = v; return g; }
+  function buildMusic() {
+    const bus = gain(0.0001);
+    const glue = actx.createDynamicsCompressor();
+    glue.threshold.value = -20; glue.ratio.value = 2.5; glue.attack.value = 0.02; glue.release.value = 0.3;
+    bus.connect(glue); glue.connect(limiter); glue.connect(ana.node);
+    const verb = actx.createConvolver();
+    verb.buffer = IR;
+    const verbOut = gain(0.5); verb.connect(verbOut); verbOut.connect(bus);
+    const dly = actx.createDelay(2); dly.delayTime.value = (60 / BPM) * 0.75;
+    const fb = gain(0.32), dlp = actx.createBiquadFilter();
+    dlp.type = 'lowpass'; dlp.frequency.value = 2600;
+    dly.connect(dlp); dlp.connect(fb); fb.connect(dly);
+    const dOut = gain(0.35); dlp.connect(dOut); dOut.connect(bus); dOut.connect(verb);
+    const pad = gain(0.9); pad.connect(bus); const padSend = gain(0.55); pad.connect(padSend); padSend.connect(verb);
+    const arp = gain(0.9); arp.connect(bus); arp.connect(dly); const arpSend = gain(0.45); arp.connect(arpSend); arpSend.connect(verb);
+    const bass = gain(1); bass.connect(bus);
+    const bellBus = gain(0.8); bellBus.connect(bus); const bellSend = gain(0.7); bellBus.connect(bellSend); bellSend.connect(verb);
+    return { bus, glue, pad, arp, bass, bell: bellBus };
+  }
+  function teardownMusic(m) {
+    if (!m || !actx) return;
+    const t = actx.currentTime, g = m.bus.gain;
+    g.cancelScheduledValues(t);
+    g.setValueAtTime(g.value, t);
+    g.linearRampToValueAtTime(0, t + 0.25);
+    setTimeout(() => { try { m.glue.disconnect(); } catch (e) { /* already gone */ } }, 500);
+  }
+  function pad(ch, t, dur, out) {
+    const end = t + dur;
+    for (const m of ch.pad) {
+      const f = mtof(m);
+      const o1 = actx.createOscillator(); o1.type = 'triangle'; o1.frequency.value = f;
+      const o2 = actx.createOscillator(); o2.type = 'sawtooth'; o2.frequency.value = f; o2.detune.value = (Math.random() * 2 - 1) * 8;
+      const g2 = gain(0.2);
+      const lp = actx.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 0.5;
+      lp.frequency.setValueAtTime(600, t);
+      lp.frequency.linearRampToValueAtTime(1500, t + dur * 0.55);
+      lp.frequency.linearRampToValueAtTime(700, end + 2);
+      const env = gain(0);
+      env.gain.setValueAtTime(0, t);
+      env.gain.linearRampToValueAtTime(0.05, t + 1.8);
+      env.gain.setValueAtTime(0.05, end - 0.1);
+      env.gain.linearRampToValueAtTime(0, end + 2.2);
+      o1.connect(lp); o2.connect(g2); g2.connect(lp); lp.connect(env); env.connect(out.pad);
+      o1.start(t); o2.start(t); o1.stop(end + 2.3); o2.stop(end + 2.3);
+    }
+  }
+  function bassNote(ch, t, dur, out) {
+    const end = t + dur;
+    const o = actx.createOscillator(); o.type = 'sine'; o.frequency.value = mtof(ch.bass);
+    const o2 = actx.createOscillator(); o2.type = 'triangle'; o2.frequency.value = mtof(ch.bass + 12);
+    const g2 = gain(0.12), env = gain(0);
+    env.gain.setValueAtTime(0, t);
+    env.gain.linearRampToValueAtTime(0.16, t + 0.9);
+    env.gain.setValueAtTime(0.16, end - 0.3);
+    env.gain.linearRampToValueAtTime(0, end + 0.6);
+    o.connect(env); o2.connect(g2); g2.connect(env); env.connect(out.bass);
+    o.start(t); o2.start(t); o.stop(end + 0.7); o2.stop(end + 0.7);
+  }
+  function pluck(m, t, vel, out) {
+    const f = mtof(m);
+    const o = actx.createOscillator(); o.type = 'sine'; o.frequency.value = f;
+    const o2 = actx.createOscillator(); o2.type = 'triangle'; o2.frequency.value = f * 2;
+    const g2 = gain(0.16), env = gain(0.0001);
+    env.gain.setValueAtTime(0.0001, t);
+    env.gain.exponentialRampToValueAtTime(0.1 * vel, t + 0.008);
+    env.gain.exponentialRampToValueAtTime(0.0001, t + 1.3);
+    let dest = env;
+    if (actx.createStereoPanner) { const p = actx.createStereoPanner(); p.pan.value = Math.random() * 0.8 - 0.4; env.connect(p); dest = p; }
+    o.connect(env); o2.connect(g2); g2.connect(env); dest.connect(out.arp);
+    o.start(t); o2.start(t); o.stop(t + 1.4); o2.stop(t + 1.4);
+  }
+  function currentChord() {
+    if (!actx) return null;
+    const now = actx.currentTime;
+    for (let i = chordLog.length - 1; i >= 0; i--) if (chordLog[i].t <= now) return chordLog[i].ch;
+    return null;
+  }
+  function bell(vel) {
+    if (!actx || !music || state !== 'playing') return;
+    const t = actx.currentTime + 0.03;
+    const ch = currentChord() || DMAJ9;
+    const f = mtof(ch.tones[(bellIdx++ * 2 + 1) % ch.tones.length] + 12);
+    const car = actx.createOscillator(); car.type = 'sine'; car.frequency.value = f;
+    const mod = actx.createOscillator(); mod.type = 'sine'; mod.frequency.value = f * 3.5;
+    const idx = gain(f * 1.6);
+    idx.gain.setValueAtTime(f * 1.6, t);
+    idx.gain.exponentialRampToValueAtTime(f * 0.05, t + 1.6);
+    mod.connect(idx); idx.connect(car.frequency);
+    const env = gain(0.0001);
+    env.gain.setValueAtTime(0.0001, t);
+    env.gain.exponentialRampToValueAtTime(0.05 * (typeof vel === 'number' ? vel : 1), t + 0.005);
+    env.gain.exponentialRampToValueAtTime(0.0001, t + 2.8);
+    car.connect(env); env.connect(music.bell);
+    car.start(t); mod.start(t); car.stop(t + 2.9); mod.stop(t + 2.9);
+  }
+  function step(i, t, out) {
+    const pos = i % 16;
+    if (pos === 0) {
+      if (pendingMood !== curMood) { curMood = pendingMood; barN = 0; }
+      const M = MOODS[curMood] || MOODS.warm;
+      curChord = M.prog[barN % M.prog.length];
+      barN++;
+      pad(curChord, t, 16 * EIGHTH, out);
+      bassNote(curChord, t, 16 * EIGHTH, out);
+      chordLog.push({ t, ch: curChord });
+      if (chordLog.length > 8) chordLog.shift();
+    }
+    if (i < 8 || !curChord) return; // let the pad breathe before the melody comes in
+    const M = MOODS[curMood] || MOODS.warm, strong = pos % 4 === 0;
+    if (Math.random() < (strong ? 0.72 : 0.38) * M.density) {
+      const moves = [-2, -1, -1, 1, 1, 2];
+      walk = Math.max(M.lo, Math.min(M.hi, walk + moves[(Math.random() * moves.length) | 0]));
+      let note = PENTA[walk];
+      if (strong) note = curChord.tones.reduce((a, b) => (Math.abs(b - note) < Math.abs(a - note) ? b : a), curChord.tones[0]);
+      const swing = i % 2 ? EIGHTH * 0.1 : 0;
+      pluck(note, t + swing + (Math.random() - 0.5) * 0.01, strong ? 0.75 + Math.random() * 0.25 : 0.4 + Math.random() * 0.35, out);
+    }
+  }
+  function startScheduler(t0, g) {
+    stopScheduler();
+    nextNote = t0; stepN = 0; walk = 4; chordLog = []; barN = 0; curChord = null;
+    const out = music;
+    const tick = () => {
+      if (g !== gen || !music) { stopScheduler(); return; }
+      const horizon = actx.currentTime + 0.18;
+      while (nextNote < horizon) {
+        if (nextNote > musicEnd) { stopScheduler(); return; }
+        step(stepN, nextNote, out);
+        nextNote += EIGHTH;
+        stepN++;
+      }
+    };
+    schedTimer = setInterval(tick, 25);
+    tick();
+  }
+  function stopScheduler() { clearInterval(schedTimer); schedTimer = 0; }
+  function duck(g, t0, ns, t, from) {
+    const inLine = from >= 0 && t.lines.some((l) => from >= l.start - 0.15 && from <= l.end + 0.05);
+    const up = from < 0 ? 2.0 : 1.0;
+    g.cancelScheduledValues(t0);
+    g.setValueAtTime(0.0001, t0);
+    g.exponentialRampToValueAtTime(inLine ? 0.36 : 0.8, t0 + up);
+    const tMin = t0 + up + 0.02;
+    for (const l of t.lines) {
+      const s = ns + l.start - 0.15, e = ns + l.end + 0.05;
+      if (e <= tMin) continue;
+      g.setTargetAtTime(0.36, Math.max(s, tMin), 0.08);
+      g.setTargetAtTime(0.8, e, 0.35);
+    }
+    const end = Math.max(ns + t.duration, tMin + 0.05);
+    g.setTargetAtTime(1.0, end, 0.8);
+    g.setTargetAtTime(0.0001, end + 8, 1.8);
+  }
+
+  /* ================= narration, one chapter of audio at a time ================= */
+  const segCache = new Map();
+  let segSources = [];
+  function decode(ab) {
+    return new Promise((res, rej) => {
+      const p = actx.decodeAudioData(ab, res, rej);
+      if (p && typeof p.then === 'function') p.then(res, rej);
+    });
+  }
+  function segAt(t) { let k = 0; V().segs.forEach((s, i) => { if (s.t <= t) k = i; }); return k; }
+  function loadSeg(k) {
+    const key = `${lang}|${voice}|${k}`;
+    for (const kk of [...segCache.keys()]) {
+      const p = kk.split('|');
+      if (p[0] !== lang || p[1] !== voice || +p[2] < k - 1 || +p[2] > k + 1) segCache.delete(kk);
+    }
+    if (!segCache.has(key)) {
+      const seg = V().segs[k];
+      const bytes = seg.b64
+        ? Promise.resolve().then(() => b64ToBuf(seg.b64))
+        : fetch(seg.url).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); });
+      const p = bytes.then(decode);
+      p.catch(() => segCache.delete(key));
+      segCache.set(key, p);
+    }
+    return segCache.get(key);
+  }
+  function stopVoice() {
+    segSources.forEach((s) => { try { s.stop(); } catch (e) { /* not started */ } });
+    segSources = [];
+  }
+  function startSeg(buf, when, offset) {
+    const now = actx.currentTime + 0.02;
+    if (when < now) { offset += now - when; when = now; }
+    if (offset >= buf.duration) return;
+    const s = actx.createBufferSource();
+    s.buffer = buf;
+    s.connect(voiceBus);
+    s.start(when, offset);
+    segSources.push(s);
+    s.onended = () => { segSources = segSources.filter((x) => x !== s); };
+  }
+  const waitFor = (t, g) => new Promise((res) => {
+    const check = () => (g !== gen || actx.currentTime >= t ? res() : setTimeout(check, 250));
+    check();
+  });
+  async function playSegments(from, g) {
+    const segs = V().segs;
+    let k = segAt(Math.max(0, from));
+    try {
+      let buf = await loadSeg(k);
+      if (g !== gen) return;
+      const off0 = Math.max(0, from - segs[k].t);
+      startSeg(buf, narrStart + segs[k].t + off0, off0);
+      for (k += 1; k < segs.length; k++) {
+        await waitFor(narrStart + segs[k].t - 4, g); // decode the next chapter shortly before it starts
+        if (g !== gen) return;
+        buf = await loadSeg(k);
+        if (g !== gen) return;
+        startSeg(buf, narrStart + segs[k].t, 0);
+      }
+    } catch (e) {
+      if (g === gen) { noteEl.textContent = S().captionsOnly; noteEl.hidden = false; }
+    }
+  }
+
+  /* ================= a real recording: one file in an <audio> element, no synthesizer ================= */
+  let media = null, mediaOk = false;
+  const mClock = { ct: -1, at: 0 };
+  function getMedia() {
+    const url = REC().url;
+    if (!media || media.dataset.url !== url) {
+      if (media) media.pause();
+      media = new Audio();
+      media.preload = 'auto';
+      media.dataset.url = url;
+      media.src = url;
+      media.addEventListener('ended', () => { if (state === 'playing' && REC()) finish(); });
+    }
+    return media;
+  }
+  // currentTime only moves every so often in some browsers; fill in between its steps.
+  function mediaTime() {
+    const ct = media.currentTime, now = performance.now();
+    if (ct !== mClock.ct) { mClock.ct = ct; mClock.at = now; }
+    if (media.paused || media.seeking || media.readyState < 3) return ct;
+    return ct + Math.min(0.25, (now - mClock.at) / 1000);
+  }
+
+  /* ================= sequence ================= */
+  const clock = () => (actx ? actx.currentTime : performance.now() / 1000);
+  const narrTime = () => (!tl ? -1 : REC() && mediaOk ? mediaTime() : clock() - narrStart);
+  function fmt(s) { s = Math.max(0, Math.floor(s)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; }
+  function chaptersOf(t) {
+    const out = [];
+    t.lines.forEach((l, idx) => { if (l.chapter) out.push({ name: l.chapter, start: l.start, idx, num: out.length + 1 }); });
+    return out;
+  }
+  function buildEvents(t) {
+    const ev = [];
+    t.lines.forEach((line, idx) => {
+      ev.push({ t: line.start, kind: 'line', line, idx });
+      if (line.music) ev.push({ t: Math.max(-LEAD - 1, line.start - 3.3), kind: 'mood', mood: line.music });
+      (line.caps || []).slice(1).forEach((c) => ev.push({ t: c.t, kind: 'cap', text: c.text }));
+      (line.subcues || []).forEach((s) => ev.push({ t: s.t, kind: 'cue', cue: s.cue }));
+    });
+    return ev.sort((a, b) => a.t - b.t);
+  }
+  const firstCap = (line) => (line.caps ? line.caps[0].text : line.caption);
+  function setCaption(text, instant) {
+    clearTimeout(capTimer);
+    if (instant || REDUCED) { capEl.textContent = text; capEl.classList.remove('swap'); return; }
+    capEl.classList.add('swap');
+    capTimer = setTimeout(() => { capEl.textContent = text; capEl.classList.remove('swap'); }, 140);
+  }
+  function markLine(i) {
+    const prev = document.querySelector('.line-btn.now');
+    if (prev) prev.classList.remove('now');
+    const b = document.querySelector(`.line-btn[data-i="${i}"]`);
+    if (b) b.classList.add('now');
+  }
+  function showChapter(lineIdx, fresh) {
+    const ch = CHAPTERS.find((c) => c.idx === lineIdx);
+    if (!ch) return;
+    chapterNum.textContent = `${ch.num} / ${CHAPTERS.length}`;
+    chapterName.textContent = ch.name;
+    chapterCard.hidden = false;
+    clearTimeout(cardTimer);
+    if (fresh && !REDUCED) {
+      chapterCard.classList.add('fresh');
+      cardTimer = setTimeout(() => chapterCard.classList.remove('fresh'), 2600);
+    } else chapterCard.classList.remove('fresh');
+    nextBtn.disabled = ch.num >= CHAPTERS.length;
+  }
+  function fire(e) {
+    if (e.kind === 'line') {
+      setCaption(firstCap(e.line));
+      markLine(e.idx);
+      if (e.line.chapter) showChapter(e.idx, true);
+      if (e.line.cue) applyCue(e.line.cue, 1);
+    } else if (e.kind === 'cap') setCaption(e.text);
+    else if (e.kind === 'mood') pendingMood = e.mood;
+    else applyCue(e.cue, 0.6);
+  }
+  function sequence(nt) {
+    while (evi < events.length && events[evi].t <= nt) fire(events[evi++]);
+    tcEl.textContent = `${fmt(nt)} / ${fmt(tl.duration)}`;
+    progBar.style.width = `${Math.max(0, Math.min(100, (nt / tl.duration) * 100))}%`;
+    const ch = currentChord();
+    if (ch && chordEl.textContent !== ch.name) chordEl.textContent = ch.name;
+    if (nt > tl.duration + 1.4) finish();
+  }
+
+  async function start(from) {
+    if (state === 'loading') return;
+    if (REC()) { // the recording brings its own lead-in and its own music
+      if (typeof from !== 'number') from = 0;
+      state = 'loading';
+      playBtn.disabled = replayBtn.disabled = swapBtn.disabled = swapLangBtn.disabled = true;
+      playLabel.textContent = S().ready;
+      const m = getMedia();
+      let ok = true;
+      try { m.currentTime = Math.max(0, from); } catch (e) { /* not seekable yet; begin() tries again */ }
+      try { await m.play(); } catch (e) { ok = false; } // called inside the tap
+      begin(ok, from);
+      return;
+    }
+    if (typeof from !== 'number') from = -LEAD;
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { /* not supported */ }
+    ensureAudio();
+    const resuming = actx && actx.state !== 'running' ? actx.resume() : null; // must be called inside the tap
+    state = 'loading';
+    playBtn.disabled = replayBtn.disabled = swapBtn.disabled = swapLangBtn.disabled = true;
+    playLabel.textContent = S().ready;
+    if (resuming) { try { await resuming; } catch (e) { /* keep going with captions */ } }
+    let ok = false;
+    if (actx) { try { await loadSeg(segAt(Math.max(0, from))); ok = true; } catch (e) { ok = false; } }
+    begin(ok, from);
+  }
+
+  function begin(ok, from) {
+    gen++;
+    const g = gen;
+    tl = V().timeline;
+    voiceReady = ok;
+    const rec = REC();
+    mediaOk = !!rec && ok;
+    teardownMusic(music);
+    music = null;
+    stopVoice();
+    if (media && !mediaOk) media.pause();
+    state = 'playing';
+    intro.hidden = true; outro.hidden = true;
+    capBox.hidden = false; transport.hidden = false; progress.hidden = false;
+    noteEl.textContent = rec ? (ok ? '' : S().captionsOnly) : !actx ? S().noSound : ok ? '' : S().captionsOnly;
+    noteEl.hidden = !noteEl.textContent;
+    pauseBtn.hidden = rec ? !ok : !actx;
+    pauseBtn.classList.remove('paused');
+    pauseBtn.setAttribute('aria-label', S().pause);
+
+    // Catch up silently to `from`: caption, chapter, visual and mood as they would be at that moment.
+    events = buildEvents(tl);
+    evi = 0;
+    let lastLine = null, lastCap = '', lastCue = null, lastChapter = -1, mood = 'warm';
+    while (evi < events.length && events[evi].t <= from) {
+      const e = events[evi++];
+      if (e.kind === 'line') { lastLine = e; lastCap = firstCap(e.line); if (e.line.cue) lastCue = e.line.cue; if (e.line.chapter) lastChapter = e.idx; }
+      else if (e.kind === 'cap') lastCap = e.text;
+      else if (e.kind === 'cue') lastCue = e.cue;
+      else if (e.kind === 'mood') mood = e.mood;
+    }
+    curMood = pendingMood = mood;
+
+    const t0 = clock(), startAt = t0 + 0.12;
+    narrStart = startAt - from;
+    musicEnd = narrStart + tl.duration + 12;
+    if (rec) {
+      if (mediaOk) {
+        const at = Math.max(0, from);
+        if (Math.abs(media.currentTime - at) > 0.25) { try { media.currentTime = at; } catch (e) { /* stays where it is */ } }
+        if (media.paused) media.play().catch(() => {});
+      }
+    } else {
+      if (actx) {
+        music = buildMusic();
+        duck(music.bus.gain, t0, narrStart, tl, from);
+        startScheduler(t0 + 0.06, g);
+      }
+      if (ok) playSegments(from, g);
+    }
+    setCaption(lastCap, true);
+    markLine(lastLine ? lastLine.idx : -1);
+    if (lastChapter >= 0) showChapter(lastChapter, false);
+    else { chapterCard.hidden = true; nextBtn.disabled = CHAPTERS.length === 0; }
+    applyCue(lastCue || { type: 'drift' }, 0);
+    playBtn.disabled = replayBtn.disabled = swapBtn.disabled = swapLangBtn.disabled = false;
+    playLabel.textContent = TX().play || S().play;
+    requestWake();
+  }
+
+  function finish() {
+    state = 'ended';
+    if (media) media.pause();
+    capBox.hidden = true; transport.hidden = true; progress.hidden = true; chapterCard.hidden = true;
+    renderOutro();
+    outro.hidden = false;
+    markLine(-1);
+    // Keep the last word on screen (re-placed above the outro panel) unless the script names one.
+    const word = TX().outro_word;
+    applyCue(word ? { type: 'text', value: word } : cue.type === 'text' ? cue : { type: 'text', value: lang === 'es' ? 'fin' : 'the end' }, 0);
+    releaseWake();
+  }
+
+  function playFrom(from) {
+    if (REC()) { if (state === 'rest' || state === 'loading' || !mediaOk) start(from); else begin(true, from); return; }
+    if (state === 'rest' || state === 'loading' || !actx) { start(from); return; }
+    const go = () => {
+      if (voiceReady) loadSeg(segAt(Math.max(0, from))).then(() => begin(true, from), () => begin(false, from));
+      else begin(false, from);
+    };
+    if (actx.state !== 'running') actx.resume().then(go, go); else go();
+  }
+  function nextChapter() {
+    if (!tl) return;
+    const nt = narrTime();
+    const nx = CHAPTERS.find((c) => c.start > nt + 0.6);
+    if (nx) playFrom(Math.max(0, nx.start - 0.3));
+  }
+  async function togglePause() {
+    const rec = REC() && mediaOk;
+    if (!rec && (REC() || !actx)) return;
+    if (state === 'playing') {
+      state = 'paused';
+      pauseBtn.classList.add('paused');
+      pauseBtn.setAttribute('aria-label', S().resume);
+      releaseWake();
+      if (rec) media.pause();
+      else { try { await actx.suspend(); } catch (e) { /* ignore */ } }
+    } else if (state === 'paused') {
+      try { await (rec ? media.play() : actx.resume()); } catch (e) { /* ignore */ }
+      state = 'playing';
+      pauseBtn.classList.remove('paused');
+      pauseBtn.setAttribute('aria-label', S().pause);
+      requestWake();
+    }
+  }
+  let wake = null;
+  async function requestWake() {
+    try {
+      if ('wakeLock' in navigator && !wake) {
+        wake = await navigator.wakeLock.request('screen');
+        wake.addEventListener('release', () => { wake = null; });
+      }
+    } catch (e) { wake = null; }
+  }
+  function releaseWake() { try { if (wake) wake.release(); } catch (e) { /* ignore */ } wake = null; }
+
+  /* ================= text, pickers and notes ================= */
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  const setText = (id, text) => { const e = $(id); if (e) { e.textContent = text || ''; e.hidden = !text; } };
+  const otherVoice = () => L().order.find((v) => v !== voice);
+  const otherLang = () => SHOW.languages.find((l) => l !== lang);
+
+  function chips(host, name, items, current, onPick) {
+    host.textContent = '';
+    items.forEach(([value, label]) => {
+      const lab = el('label', 'chip');
+      const input = el('input');
+      input.type = 'radio'; input.name = name; input.id = `${name}-${value}`; input.value = value; input.checked = value === current;
+      input.addEventListener('change', () => { if (input.checked) onPick(value); });
+      lab.append(input, el('span', null, label));
+      host.append(lab);
+    });
+  }
+  function renderIntro() {
+    const s = S(), t = TX();
+    document.documentElement.lang = lang;
+    document.title = t.title;
+    setText('intro-eyebrow', t.eyebrow);
+    $('intro-title').textContent = t.title;
+    setText('intro-lede', t.lede);
+    playLabel.textContent = t.play || s.play;
+    $('transcript-link').textContent = s.readTranscript;
+    const langPicker = $('lang-picker');
+    langPicker.hidden = SHOW.languages.length < 2;
+    $('lang-legend').textContent = s.language;
+    chips($('lang-chips'), 'lang', SHOW.languages.map((l) => [l, LANG_NAMES[l] || l]), lang, setLang);
+    $('voice-picker').hidden = L().order.length < 2;
+    $('voice-legend').textContent = t.voice_prompt || s.voice;
+    chips($('voice-chips'), 'voice', L().order.map((v) => [v, L().voices[v].label]), voice, setVoice);
+    pauseBtn.setAttribute('aria-label', s.pause);
+    nextBtn.setAttribute('aria-label', s.next);
+    $('chord-label').textContent = s.chord;
+    $('chord-label').parentNode.hidden = !!REC(); // no synthesizer, no chords to name
+    tcEl.textContent = `0:00 / ${fmt(V().timeline.duration)}`;
+  }
+  function renderOutro() {
+    const s = S(), t = TX();
+    setText('outro-eyebrow', t.outro_eyebrow || s.theEnd);
+    $('outro-title').textContent = t.outro_title || s.outroTitle;
+    setText('outro-text', t.outro_text);
+    $('replay-label').textContent = s.playAgain;
+    const ov = otherVoice(), ol = otherLang();
+    swapBtn.hidden = !ov;
+    if (ov) swapBtn.textContent = fill(s.hearAs, { name: L().voices[ov].label });
+    swapLangBtn.hidden = !ol;
+    if (ol) swapLangBtn.textContent = LANG_NAMES[ol] || ol;
+    $('notes-link').textContent = s.notesLink;
+  }
+  function renderNotes() {
+    const s = S(), t = TX(), host = $('notes');
+    host.textContent = '';
+    const head = el('header', 'notes-head');
+    head.append(el('p', 'eyebrow', s.notesEyebrow), el('h2', null, s.notesTitle));
+    if (t.notes) head.append(el('p', null, t.notes));
+    host.append(head);
+
+    const spec = (dl, k, v) => { const d = el('div'); d.append(el('dt', null, k), el('dd', null, v)); dl.append(d); return d; };
+    const credit = (label, title, text, rows) => {
+      const a = el('article', 'credit');
+      a.append(el('p', 'label', label), el('h3', null, title), el('p', null, text));
+      const dl = el('dl', 'specs');
+      rows(dl);
+      a.append(dl);
+      return a;
+    };
+    const credits = el('div', 'credits');
+    const rec = REC();
+    credits.append(credit(s.voiceLabel, rec ? s.recTitle : s.voiceTitle, rec ? t.voice_note || s.recText : fill(s.voiceText, { n: V().timeline.lines.length }), (dl) => {
+      if (rec) spec(dl, s.specSource, s.specRecording);
+      else {
+        spec(dl, s.specModel, 'Kokoro-82M, Apache 2.0');
+        spec(dl, s.specVoices, L().order.map((v) => L().voices[v].label).join(' · '));
+      }
+      spec(dl, s.specLength, L().order.map((v) => fmt(L().voices[v].timeline.duration)).join(' · '));
+    }));
+    const moods = [...new Set(V().timeline.lines.filter((l) => l.music).map((l) => l.music))];
+    if (rec) credits.append(credit(s.musicLabel, s.recMusicTitle, t.music_note || s.recMusicText, () => {}));
+    else credits.append(credit(s.musicLabel, s.musicTitle, s.musicText, (dl) => {
+      spec(dl, s.specTempo, '72 BPM');
+      moods.forEach((m) => spec(dl, s.moods[m] || m, (MOODS[m] || MOODS.warm).prog.map((c) => c.name).join(' · ')));
+    }));
+    const cues = V().timeline.lines.reduce((n, l) => n + (l.cue ? 1 : 0) + (l.subcues ? l.subcues.length : 0), 0);
+    credits.append(credit(s.lightLabel, s.lightTitle, s.lightText, (dl) => {
+      spec(dl, s.specParticles, fill(s.onScreen, { n: N.toLocaleString(lang) })).querySelector('dd').id = 'spec-n';
+      spec(dl, s.specCues, fill(s.perPlay, { n: cues }));
+      spec(dl, s.specFps, fill(s.fpsLive, { n: Math.round(fpsAvg) })).querySelector('dd').id = 'spec-fps';
+    }));
+    host.append(credits);
+
+    const keys = Object.keys(SHOW.images || {});
+    if (keys.length) {
+      const plates = el('div', 'plates');
+      keys.forEach((k) => {
+        const img = SHOW.images[k], info = (t.images || {})[k] || {};
+        const fig = el('figure', 'plate');
+        const im = el('img');
+        im.src = img.src; im.alt = info.alt || ''; im.loading = 'lazy';
+        if (img.w) { im.width = img.w; im.height = img.h; }
+        const cap = el('figcaption');
+        if (info.title) cap.append(el('h3', null, info.title));
+        if (info.caption) cap.append(el('p', null, info.caption));
+        fig.append(im, cap);
+        plates.append(fig);
+      });
+      host.append(plates);
+    }
+
+    const tr = el('section', 'transcript');
+    tr.id = 'transcript';
+    tr.append(el('h2', null, s.transcript), el('p', null, s.tapLine));
+    let sec = null, ol = null;
+    V().timeline.lines.forEach((l, i) => {
+      if (l.chapter || !sec) {
+        sec = el('section', 'tr-chapter');
+        const h = el('h3');
+        const ch = CHAPTERS.find((c) => c.idx === i);
+        h.append(el('span', null, ch ? `${ch.num} / ${CHAPTERS.length}` : ''), document.createTextNode(l.chapter || ''));
+        ol = el('ol');
+        sec.append(h, ol);
+        tr.append(sec);
+      }
+      const b = el('button', 'line-btn');
+      b.type = 'button';
+      b.dataset.i = i;
+      const tm = el('time', null, fmt(l.start));
+      b.append(tm, el('span', null, l.caption));
+      b.addEventListener('click', () => {
+        playFrom(Math.max(0, l.start - 0.25));
+        stage.scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth', block: 'start' });
+      });
+      const li = el('li');
+      li.append(b);
+      ol.append(li);
+    });
+    host.append(tr);
+
+    const foot = el('footer', 'colophon');
+    if (t.colophon) foot.append(el('p', null, t.colophon));
+    if (SHOW.single) {
+      const p = el('p'), a = el('a', null, s.download);
+      a.href = SHOW.single; a.setAttribute('download', '');
+      p.append(a);
+      foot.append(p);
+    }
+    if (foot.childNodes.length) host.append(foot);
+  }
+  function renderAll() {
+    CHAPTERS = chaptersOf(V().timeline);
+    renderIntro();
+    renderOutro();
+    renderNotes();
+  }
+  function setVoice(v) {
+    voice = v;
+    renderAll();
+  }
+  function setLang(l) {
+    lang = l;
+    voice = L().order[0];
+    renderAll();
+    if (state === 'rest') applyCue({ type: 'text', value: TX().idle || (lang === 'es' ? 'hola' : 'hello') }, 0);
+  }
+
+  /* ================= loop & wiring ================= */
+  let last = 0, fpsAvg = 60;
+  function frame(now) {
+    requestAnimationFrame(frame);
+    const rawDt = now - last;
+    last = now;
+    const dt = Math.min(3, Math.max(0.2, rawDt / 16.667));
+    if (rawDt > 0 && rawDt < 250) fpsAvg += (1000 / rawDt - fpsAvg) * 0.05;
+    const t = now / 1000;
+    let lv = 0, ve = 0;
+    if (ana.node && state === 'playing' && !(tl && tl.lvl)) {
+      ana.node.getFloatTimeDomainData(ana.buf);
+      let s = 0;
+      for (let i = 0; i < ana.buf.length; i++) s += ana.buf[i] * ana.buf[i];
+      lv = Math.min(1, Math.sqrt(s / ana.buf.length) * 5);
+    }
+    if (tl && state === 'playing') {
+      const nt = narrTime(), k = Math.floor(nt * tl.envFps);
+      const ch = nt >= 0 ? tl.env.charAt(k) : '';
+      if (ch) ve = parseInt(ch, 36) / 35;
+      const lc = nt >= 0 && tl.lvl ? tl.lvl.charAt(k) : ''; // a recording brings its own loudness curve
+      if (lc) lv = parseInt(lc, 36) / 35;
+      sequence(nt);
+    }
+    level += (lv - level) * 0.1;
+    vEnv += (ve - vEnv) * 0.3;
+    energy = Math.max(vEnv * 0.85, level * 0.9);
+    if (FRAC[cue.type]) dynTargets(t);
+    pAlpha += (pAlphaT - pAlpha) * 0.04;
+    physics(t, dt);
+    draw();
+  }
+
+  playBtn.addEventListener('click', () => start());
+  replayBtn.addEventListener('click', () => { state = 'ended'; start(); });
+  swapBtn.addEventListener('click', () => { const v = otherVoice(); if (v) setVoice(v); state = 'ended'; start(); });
+  swapLangBtn.addEventListener('click', () => { const l = otherLang(); if (l) setLang(l); state = 'ended'; start(); });
+  pauseBtn.addEventListener('click', togglePause);
+  nextBtn.addEventListener('click', nextChapter);
+  document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'playing') togglePause(); });
+  setInterval(() => { const f = $('spec-fps'); if (f) f.textContent = fill(S().fpsLive, { n: Math.round(fpsAvg) }); }, 1000);
+
+  renderAll();
+  cue = { type: 'text', value: TX().idle || (lang === 'es' ? 'hola' : 'hello') };
+  resize();
+  if ('ResizeObserver' in window) new ResizeObserver(resize).observe(stage);
+  else window.addEventListener('resize', resize);
+  const fontsReady = document.fonts && document.fonts.load ? document.fonts.load('800 100px "Bricolage Grotesque"') : Promise.resolve();
+  Promise.race([fontsReady, new Promise((r) => setTimeout(r, 2500))]).then(() => { if (cue.type === 'text') applyCue(cue, 0); }, () => {});
+  requestAnimationFrame((n) => { last = n; frame(n); });
+})();
+
+</script>
+</body>
+</html>
