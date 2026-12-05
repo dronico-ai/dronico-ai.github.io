@@ -1088,6 +1088,7 @@
 
   function finish() {
     state = 'ended';
+    stage.classList.remove('quiet');
     if (media) media.pause();
     capBox.hidden = true; transport.hidden = true; progress.hidden = true; chapterCard.hidden = true;
     renderOutro();
@@ -1349,7 +1350,8 @@
     draw();
   }
 
-  /* Captions on or off (remembered on this device) and full screen where the browser allows it (not on iPhone). */
+  /* Captions on or off (remembered on this device), and full screen. Where the browser has no full screen for a
+     page (iPhone), the button pins the stage over the page instead, as tall as the visible screen. */
   function setCaptions(off, save) {
     capOff = off;
     capBox.classList.toggle('off', off);
@@ -1361,13 +1363,39 @@
   ccBtn.addEventListener('click', () => setCaptions(!capOff, true));
   const fsNow = () => document.fullscreenElement || document.webkitFullscreenElement || null;
   const fsEnter = stage.requestFullscreen || stage.webkitRequestFullscreen, fsExit = document.exitFullscreen || document.webkitExitFullscreen;
-  fsBtn.hidden = !(fsEnter && fsExit && (document.fullscreenEnabled || document.webkitFullscreenEnabled));
+  const fsNative = !!(fsEnter && fsExit && (document.fullscreenEnabled || document.webkitFullscreenEnabled));
+  let immersive = false, idleTimer = 0;
+  const fsOn = () => immersive || !!fsNow();
+  // While it plays in full screen, the controls fade after a few seconds without a touch.
+  function poke() {
+    if (stage.classList.contains('quiet')) { // the tap that wakes the controls should not also press one
+      stage.classList.add('waking');
+      setTimeout(() => stage.classList.remove('waking'), 400);
+    }
+    stage.classList.remove('quiet');
+    clearTimeout(idleTimer);
+    if (fsOn()) idleTimer = setTimeout(() => { if (fsOn() && state === 'playing') stage.classList.add('quiet'); else poke(); }, 3500);
+  }
+  function fsChanged() { fsBtn.setAttribute('aria-pressed', String(fsOn())); poke(); }
+  function setImmersive(on) {
+    immersive = on;
+    stage.classList.toggle('immersive', on);
+    document.documentElement.classList.toggle('stage-locked', on);
+    fsChanged();
+  }
+  fsBtn.hidden = false;
   fsBtn.addEventListener('click', () => {
+    if (!fsNative) { setImmersive(!immersive); return; }
     try { const p = fsNow() ? fsExit.call(document) : fsEnter.call(stage); if (p && p.catch) p.catch(() => {}); } catch (e) { /* refused */ }
   });
-  ['fullscreenchange', 'webkitfullscreenchange'].forEach((ev) => document.addEventListener(ev, () => fsBtn.setAttribute('aria-pressed', String(!!fsNow()))));
+  ['fullscreenchange', 'webkitfullscreenchange'].forEach((ev) => document.addEventListener(ev, fsChanged));
+  ['pointerdown', 'pointermove', 'keydown'].forEach((ev) => stage.addEventListener(ev, poke, { passive: true }));
   // Links to the notes lead out of the stage, so leave full screen first.
-  stage.addEventListener('click', (e) => { if (fsNow() && e.target.closest && e.target.closest('a[href^="#"]')) { try { fsExit.call(document); } catch (err) { /* ignore */ } } });
+  stage.addEventListener('click', (e) => {
+    if (!fsOn() || !(e.target.closest && e.target.closest('a[href^="#"]'))) return;
+    if (immersive) setImmersive(false);
+    else { try { fsExit.call(document); } catch (err) { /* ignore */ } }
+  });
 
   playBtn.addEventListener('click', () => start());
   replayBtn.addEventListener('click', () => { state = 'ended'; start(); });

@@ -122,7 +122,7 @@ Diferencias con una presentación de voz sintética: no se usan `voices`, `speed
 
 ## El reproductor
 
-Durante la reproducción hay botones de pausa y capítulo siguiente y, a la derecha, **CC** (quita o pone los subtítulos; la elección se recuerda en ese dispositivo y la luz ocupa el hueco que dejan) y **pantalla completa** (solo donde el navegador lo permite: en el iPhone no existe y el botón no aparece). Con el móvil apaisado el escenario ocupa la pantalla entera y los subtítulos se reducen a un par de líneas.
+Durante la reproducción hay botones de pausa y capítulo siguiente y, a la derecha, **CC** (quita o pone los subtítulos; la elección se recuerda en ese dispositivo y la luz ocupa el hueco que dejan) y **pantalla completa**. En el iPhone el navegador no permite pantalla completa real para una página, así que ahí el botón fija el escenario sobre la página, a toda la altura visible; para quitar también las barras de Safari hay que añadir la página a la pantalla de inicio y abrirla desde ese icono. En pantalla completa los controles se esconden a los pocos segundos y vuelven al tocar. Con el móvil apaisado el escenario ocupa la pantalla entera y los subtítulos se reducen a un par de líneas.
 
 ## Voces
 
