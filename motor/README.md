@@ -81,7 +81,8 @@ No tenía [[ElevenLabs|Eleven Labs]] a mano.
 
 Reglas:
 
-- **Cabecera** entre `---`: `title` es obligatorio. Opcionales: `eyebrow`, `lede`, `description`, `play`, `voice_prompt`, `idle` (palabra de las partículas antes de empezar), `outro_eyebrow`, `outro_title`, `outro_text`, `outro_word`, `notes`, `colophon` e `image.<nombre>.title/caption/alt`.
+- **Cabecera** entre `---`: `title` es obligatorio. Opcionales: `eyebrow`, `lede`, `description`, `play`, `voice_prompt`, `idle` (palabra de las partículas antes de empezar), `outro_eyebrow`, `outro_title`, `outro_text`, `outro_word`, `credits`, `notes`, `colophon` e `image.<nombre>.title/caption/alt`.
+- **Créditos:** `credits: Texto: Katerina; Concepto: Alejandro; Hecho con | Claude IA`. Van separados por `;`. Al terminar, las partículas escriben cada nombre mientras la tarjeta de arriba dice de qué es; después quedan en una línea bajo el texto final y al pie de las notas. `rol: nombre` conserva los dos puntos al escribirse, `rol | nombre` no («Hecho con Claude IA»), y una entrada sin ninguno de los dos es solo un nombre.
 - **Capítulos:** `## Título | ambiente`. El ambiente musical es `warm` (cálido), `inward` (íntimo), `hush` (casi en silencio) o `resolve` (resolución). Si se omite, se mantiene el anterior.
 - **Una frase por línea.** Cada línea se sintetiza y se subtitula por separado; las frases largas se subtitulan por oraciones.
 - **Indicación al empezar la línea:** `[palabra]` hace que las partículas formen esa palabra; `[@forma]` forma una figura; `[@image nombre]` muestra una imagen.

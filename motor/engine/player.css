@@ -59,6 +59,7 @@ img { max-width: 100%; }
   line-height: .92; letter-spacing: -.025em; text-wrap: balance; color: var(--paper);
 }
 .lede { margin: 0; max-width: 42ch; font-size: 17px; color: var(--paper-2); }
+.credits-line { margin: 0; font-family: var(--mono); font-size: 11.5px; line-height: 1.75; color: var(--clay); }
 .pickers { display: flex; flex-wrap: wrap; gap: 10px 28px; }
 .picker { border: 0; margin: 0; padding: 0; min-width: 0; }
 .picker legend { padding: 0; margin-bottom: 8px; font-size: 15px; color: var(--paper-2); }

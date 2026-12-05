@@ -77,6 +77,7 @@
   const fill = (s, vars) => s.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? vars[k] : m));
 
   let state = 'rest'; // rest | loading | playing | paused | ended
+  let creditTimer = 0;
   let tl = null, narrStart = 0, events = [], evi = 0, capTimer = 0, cardTimer = 0, voiceReady = false;
   let level = 0, vEnv = 0, energy = 0;
   let cue = { type: 'drift' }, imgTimer = 0, pAlpha = 1, pAlphaT = 1, shapeT0 = 0;
@@ -990,6 +991,7 @@
   }
 
   function begin(ok, from) {
+    clearTimeout(creditTimer);
     gen++;
     const g = gen;
     tl = V().timeline;
@@ -1049,6 +1051,36 @@
     requestWake();
   }
 
+  /* End credits, from `credits:` in the script header: "Texto: Katerina; Concepto: Alejandro; Hecho con | Claude".
+     "role: name" keeps the colon when written out, "role | name" does not, and an entry with neither is just a name. */
+  function creditList() {
+    return String(TX().credits || '').split(';').map((c) => c.trim()).filter(Boolean).map((c) => {
+      const m = c.match(/^([^:|]*?)\s*([:|])\s*(.+)$/);
+      return m ? { role: m[1], name: m[3], line: m[2] === ':' ? `${m[1]}: ${m[3]}` : `${m[1]} ${m[3]}` } : { role: '', name: c, line: c };
+    });
+  }
+  const creditsLine = () => creditList().map((c) => c.line).join(' · ');
+  // After the end, the light writes each name while the card at the top says what it was for; then the last word comes back.
+  function rollCredits(restCue) {
+    const list = creditList();
+    clearTimeout(creditTimer);
+    if (!list.length) return;
+    let k = 0;
+    const next = () => {
+      if (state !== 'ended') return;
+      if (k >= list.length) { chapterCard.hidden = true; applyCue(restCue, 0); return; }
+      const c = list[k++];
+      chapterNum.textContent = c.role;
+      chapterName.textContent = c.name;
+      chapterCard.hidden = false;
+      clearTimeout(cardTimer);
+      if (!REDUCED) { chapterCard.classList.add('fresh'); cardTimer = setTimeout(() => chapterCard.classList.remove('fresh'), 2600); }
+      applyCue({ type: 'text', value: c.name }, 0);
+      creditTimer = setTimeout(next, 4200);
+    };
+    creditTimer = setTimeout(next, 3200);
+  }
+
   function finish() {
     state = 'ended';
     if (media) media.pause();
@@ -1059,6 +1091,7 @@
     // Keep the last word on screen (re-placed above the outro panel) unless the script names one.
     const word = TX().outro_word;
     applyCue(word ? { type: 'text', value: word } : cue.type === 'text' ? cue : { type: 'text', value: lang === 'es' ? 'fin' : 'the end' }, 0);
+    rollCredits(cue);
     releaseWake();
   }
 
@@ -1150,6 +1183,7 @@
     setText('outro-eyebrow', t.outro_eyebrow || s.theEnd);
     $('outro-title').textContent = t.outro_title || s.outroTitle;
     setText('outro-text', t.outro_text);
+    setText('outro-credits', creditsLine());
     $('replay-label').textContent = s.playAgain;
     const ov = otherVoice(), ol = otherLang();
     swapBtn.hidden = !ov;
@@ -1247,6 +1281,7 @@
     host.append(tr);
 
     const foot = el('footer', 'colophon');
+    if (creditsLine()) foot.append(el('p', null, creditsLine()));
     if (t.colophon) foot.append(el('p', null, t.colophon));
     if (SHOW.single) {
       const p = el('p'), a = el('a', null, s.download);
@@ -1267,6 +1302,7 @@
     renderAll();
   }
   function setLang(l) {
+    clearTimeout(creditTimer);
     lang = l;
     voice = L().order[0];
     renderAll();
