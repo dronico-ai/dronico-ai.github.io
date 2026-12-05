@@ -7,7 +7,8 @@ play: Escuchar
 outro_title: Este es tu año.
 outro_text: Abre tus regalos.
 outro_word: tu año
-colophon: Texto, voz y música: la grabación original. La luz se añadió con el motor de la carpeta motor de esta web, sin voz ni música sintéticas.
+credits: Texto: Katerina; Concepto: Alejandro; Hecho con | Claude IA
+colophon: Voz y música: la grabación original. La luz se añadió con el motor de la carpeta motor de esta web, sin voz ni música sintéticas.
 ---
 
 // Los subtítulos siguen lo que dice la grabación, que en unas pocas palabras se aparta del texto escrito.
