@@ -15,6 +15,7 @@
       transcript: 'Transcript', tapLine: 'Tap any line to play from there.',
       captionsOnly: 'The voice couldn’t play here, so captions only.', noSound: 'Sound isn’t available here, so captions only.',
       pause: 'Pause', resume: 'Resume', next: 'Next chapter', chord: 'chord', download: 'Download as a single file',
+      captions: 'Captions', fullscreen: 'Full screen',
       voiceLabel: 'Voice', voiceTitle: 'An open-source voice',
       voiceText: 'Kokoro, a small text-to-speech model with open weights, read the {n} lines of the script one at a time. They were joined with timed pauses so the captions and the light can follow along.',
       musicLabel: 'Music', musicTitle: 'Composed live in your browser',
@@ -36,6 +37,7 @@
       transcript: 'Transcripción', tapLine: 'Toca cualquier línea para reproducir desde ahí.',
       captionsOnly: 'La voz no se ha podido reproducir aquí; solo subtítulos.', noSound: 'Aquí no hay sonido; solo subtítulos.',
       pause: 'Pausa', resume: 'Continuar', next: 'Capítulo siguiente', chord: 'acorde', download: 'Descargar en un solo archivo',
+      captions: 'Subtítulos', fullscreen: 'Pantalla completa',
       voiceLabel: 'Voz', voiceTitle: 'Una voz de código abierto',
       voiceText: 'Kokoro, un pequeño modelo de texto a voz de pesos abiertos, leyó las {n} frases del guion una a una. Se unieron con pausas medidas para que los subtítulos y la luz puedan seguirlas.',
       musicLabel: 'Música', musicTitle: 'Compuesta en directo en tu navegador',
@@ -59,6 +61,7 @@
   const progress = $('progress'), progBar = $('progress-bar'), renderView = $('render-view');
   const chapterCard = $('chapter-card'), chapterNum = $('chapter-num'), chapterName = $('chapter-name');
   const playBtn = $('play'), playLabel = $('play-label'), replayBtn = $('replay'), swapBtn = $('swap-voice'), swapLangBtn = $('swap-lang');
+  const ccBtn = $('cc'), fsBtn = $('fs');
   const REDUCED = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
   const FONT = '"Bricolage Grotesque", "Avenir Next", "Segoe UI", system-ui, sans-serif';
   const LEAD = 2.2; // seconds of music before the first word
@@ -78,6 +81,7 @@
 
   let state = 'rest'; // rest | loading | playing | paused | ended
   let creditTimer = 0;
+  let capOff = false; // captions hidden by the viewer
   let tl = null, narrStart = 0, events = [], evi = 0, capTimer = 0, cardTimer = 0, voiceReady = false;
   let level = 0, vEnv = 0, energy = 0;
   let cue = { type: 'drift' }, imgTimer = 0, pAlpha = 1, pAlphaT = 1, shapeT0 = 0;
@@ -99,7 +103,7 @@
   const spd = new Float32Array(MAX_N), dsc = new Float32Array(MAX_N).fill(1);
   const has = new Uint8Array(MAX_N), base = new Uint8Array(MAX_N), colr = new Uint8Array(MAX_N), kind = new Uint8Array(MAX_N);
   const order = new Uint16Array(MAX_N);
-  let N = 0, W = 0, H = 0, DPR = 1, seeded = false, nDyn = 0;
+  let N = 0, W = 0, H = 0, DPR = 1, seeded = false, nDyn = 0, rScale = 1;
 
   const PALETTE = [[255, 201, 143], [255, 138, 76], [237, 230, 220], [169, 184, 216]]; // amber, ember, paper, moon
   const WEIGHTS = [0.44, 0.24, 0.2, 0.12];
@@ -136,13 +140,12 @@
     return 0;
   }
   function seedAll() {
-    const small = W < 600;
     for (let i = 0; i < MAX_N; i++) {
       px[i] = Math.random() * W; py[i] = Math.random() * H; vx[i] = vy[i] = 0; has[i] = 0;
       base[i] = colr[i] = pickColor();
       kmul[i] = 0.65 + Math.random() * 0.7;
       ph[i] = Math.random();
-      rad[i] = (small ? 3.1 : 3.7) * (0.7 + Math.random() * 0.6);
+      rad[i] = 3.7 * (0.7 + Math.random() * 0.6);
     }
     seeded = true;
   }
@@ -159,6 +162,7 @@
     if (!seeded) seedAll();
     else if (ow && oh) for (let i = 0; i < MAX_N; i++) { px[i] *= W / ow; py[i] *= H / oh; }
     N = Math.round(Math.min(MAX_N, Math.max(2000, (W * H) / 170)));
+    rScale = W < 600 ? 0.84 : H < 480 ? 0.8 : 1; // smaller dots on a phone, upright or on its side
     applyCue(cue, 0);
     const n = $('spec-n');
     if (n) n.textContent = fill(S().onScreen, { n: N.toLocaleString(lang) });
@@ -173,10 +177,11 @@
   // Where shapes form: above whichever panel is showing, else between the chapter card and the captions.
   function box() {
     const panel = state === 'ended' ? outro : (state === 'rest' || state === 'loading') ? intro : null;
-    const top = panel ? 14 : 70;
-    let yMax = H * 0.7;
-    if (panel && !panel.hidden) yMax = Math.min(H - 40, panel.offsetTop + 70);
-    const h = Math.max(120, yMax - top);
+    const short = H < 480; // a phone on its side
+    const top = panel && chapterCard.hidden ? 14 : short ? 46 : 70; // below the card when it shows a chapter or a credit
+    let yMax = short ? H - (capOff ? 56 : 110) : H * (capOff ? 0.86 : 0.7);
+    if (panel && !panel.hidden) yMax = Math.min(H - 40, panel.offsetTop + (short ? 28 : 70));
+    const h = Math.max(short ? 64 : 120, yMax - top);
     return { x: 16, y: top, w: Math.max(40, W - 32), h, cx: W / 2, cy: top + h / 2 };
   }
 
@@ -374,8 +379,8 @@
         else { kind[i] = 3; lx[i] = (R() * 2 - 1) * 0.09; ly[i] = 0.72 + R() * 0.24; colr[i] = 2; dsc[i] = 0.8; }
       }
     } else if (c.type === 'gift' || c.type === 'gifts') {
-      gridCols = W < 600 ? 3 : 5;
-      ringsK = c.type === 'gift' ? 1 : gridCols * 2;
+      gridCols = W < 600 ? 3 : H < 480 ? 4 : 5; // one row of four on a phone on its side
+      ringsK = c.type === 'gift' ? 1 : gridCols * (W >= 600 && H < 480 ? 1 : 2);
       for (let j = 0; j < n; j++) { const i = order[j]; giftPoint(i, R, !!c.open); lz[i] = j % ringsK; }
     } else if (c.type === 'snow') {
       for (let j = 0; j < n; j++) { const i = order[j]; lx[i] = R(); ly[i] = R(); lz[i] = 0.4 + R(); spd[i] = 0.028 + R() * 0.045; colr[i] = R() < 0.65 ? 2 : 3; }
@@ -485,7 +490,7 @@
         ty[i] = b.cy + y * Sz;
       }
     } else if (cue.type === 'gift' || cue.type === 'gifts') {
-      const one = ringsK === 1, rows = one ? 1 : 2, cols = one ? 1 : gridCols;
+      const one = ringsK === 1, cols = one ? 1 : gridCols, rows = one ? 1 : Math.max(1, Math.round(ringsK / gridCols));
       const cw = b.w / cols, chh = b.h / rows;
       const base = (one ? Math.min(b.w * 0.34, b.h * 0.36) : Math.min(cw * 0.3, chh * 0.3)) * (cue.open ? 0.78 : 1); // an open lid needs room above
       const lift = cue.open ? Math.min(1, Math.max(0, (tau - 0.9) / 1.6)) : 0, up = lift * lift * (3 - 2 * lift);
@@ -583,7 +588,7 @@
     ctx.fillRect(0, 0, W, H);
     ctx.globalCompositeOperation = 'lighter';
     ctx.globalAlpha = Math.max(0.05, Math.min(1, pAlpha));
-    const boost = (1 + energy * 0.55) * (cue.type === 'image' ? 0.72 : 1);
+    const boost = (1 + energy * 0.55) * (cue.type === 'image' ? 0.72 : 1) * rScale;
     for (let i = 0; i < N; i++) {
       const r = rad[i] * boost * dsc[i];
       ctx.drawImage(SPRITES[colr[i]], px[i] - r, py[i] - r, r * 2, r * 2);
@@ -1174,6 +1179,8 @@
     chips($('voice-chips'), 'voice', L().order.map((v) => [v, L().voices[v].label]), voice, setVoice);
     pauseBtn.setAttribute('aria-label', s.pause);
     nextBtn.setAttribute('aria-label', s.next);
+    ccBtn.setAttribute('aria-label', s.captions); ccBtn.title = s.captions;
+    fsBtn.setAttribute('aria-label', s.fullscreen); fsBtn.title = s.fullscreen;
     $('chord-label').textContent = s.chord;
     $('chord-label').parentNode.hidden = !!REC(); // no synthesizer, no chords to name
     tcEl.textContent = `0:00 / ${fmt(V().timeline.duration)}`;
@@ -1341,6 +1348,26 @@
     physics(t, dt);
     draw();
   }
+
+  /* Captions on or off (remembered on this device) and full screen where the browser allows it (not on iPhone). */
+  function setCaptions(off, save) {
+    capOff = off;
+    capBox.classList.toggle('off', off);
+    ccBtn.setAttribute('aria-pressed', String(!off));
+    if (save) { try { localStorage.setItem('motor.captions', off ? 'off' : 'on'); } catch (e) { /* private mode */ } }
+    if (W && (cue.type === 'text' || cue.type === 'image')) applyCue(cue, 0); // the light gets the freed space
+  }
+  try { setCaptions(localStorage.getItem('motor.captions') === 'off', false); } catch (e) { /* no storage */ }
+  ccBtn.addEventListener('click', () => setCaptions(!capOff, true));
+  const fsNow = () => document.fullscreenElement || document.webkitFullscreenElement || null;
+  const fsEnter = stage.requestFullscreen || stage.webkitRequestFullscreen, fsExit = document.exitFullscreen || document.webkitExitFullscreen;
+  fsBtn.hidden = !(fsEnter && fsExit && (document.fullscreenEnabled || document.webkitFullscreenEnabled));
+  fsBtn.addEventListener('click', () => {
+    try { const p = fsNow() ? fsExit.call(document) : fsEnter.call(stage); if (p && p.catch) p.catch(() => {}); } catch (e) { /* refused */ }
+  });
+  ['fullscreenchange', 'webkitfullscreenchange'].forEach((ev) => document.addEventListener(ev, () => fsBtn.setAttribute('aria-pressed', String(!!fsNow()))));
+  // Links to the notes lead out of the stage, so leave full screen first.
+  stage.addEventListener('click', (e) => { if (fsNow() && e.target.closest && e.target.closest('a[href^="#"]')) { try { fsExit.call(document); } catch (err) { /* ignore */ } } });
 
   playBtn.addEventListener('click', () => start());
   replayBtn.addEventListener('click', () => { state = 'ended'; start(); });
