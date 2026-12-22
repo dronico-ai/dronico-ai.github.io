@@ -142,3 +142,11 @@ El modelo es [Kokoro-82M](https://github.com/thewh1teagle/kokoro-onnx) (pesos ab
 - Una entrada en la portada (`/index.html`), desde `motor/site.json`.
 
 Las presentaciones anteriores al motor (`hello-im-claude`, `claude-in-80-seconds`) están hechas a mano y no se regeneran.
+
+## Licencia y autoría
+
+Copyright © 2026 Alejandro ([dronico-ai](https://github.com/dronico-ai)). Idea y dirección: Alejandro. Código escrito con Claude, de Anthropic.
+
+El motor (esta carpeta `motor/`, salvo `shows/`) se publica con la licencia [PolyForm Noncommercial 1.0.0](LICENSE.md): se puede usar, modificar y compartir gratis para fines no comerciales, siempre que se conserven la licencia y el aviso de autoría. Para un uso comercial hay que pedir permiso antes.
+
+Esta licencia no incluye los guiones, textos, grabaciones, imágenes ni presentaciones de esta web, que son de sus autores. En particular, [Regalo de Navidad](shows/regalo-navidad/README.md) es de Katerina y Alejandro y tiene su propia nota.
