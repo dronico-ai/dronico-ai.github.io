@@ -141,7 +141,7 @@ El modelo es [Kokoro-82M](https://github.com/thewh1teagle/kokoro-onnx) (pesos ab
 - `/<slug>/<slug>.html` (con `--single`): copia en un solo archivo, con una voz por idioma, enlazada desde las notas.
 - Una entrada en la portada (`/index.html`), desde `motor/site.json`.
 
-Las presentaciones anteriores al motor (`hello-im-claude`, `claude-in-80-seconds`) están hechas a mano y no se regeneran.
+Las presentaciones anteriores al motor (`Claude`, `claude-in-80-seconds`) están hechas a mano y no se regeneran.
 
 ## Licencia y autoría
 
