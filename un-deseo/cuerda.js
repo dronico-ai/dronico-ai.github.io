@@ -78,13 +78,13 @@ window.Cuerda = (() => {
     dura: { bright: .5, pos: .15, soft: .0008, top: 5200 },
   };
 
-  function makeSynth(ctx, beat, pick0 = 'blanda', light = false) {   // light: sala más corta y colchón más sencillo, para móviles justos
+  function makeSynth(ctx, beat, pick0 = 'blanda') {
     let pick = PICKS[pick0];
     const G = v => { const g = ctx.createGain(); g.gain.value = v; return g; };
     const sr = ctx.sampleRate, last = [], cache = new Map(), boxes = new Map();
     const lim = ctx.createDynamicsCompressor(); lim.threshold.value = -9; lim.knee.value = 4; lim.ratio.value = 14; lim.attack.value = .003; lim.release.value = .2;
     const master = G(1.15); master.connect(lim); lim.connect(ctx.destination);
-    const ir = ctx.createBuffer(2, Math.floor((light ? 1.7 : 3.4) * sr), sr);
+    const ir = ctx.createBuffer(2, Math.floor(3.4 * sr), sr);
     for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); let lp = 0; for (let i = 0; i < d.length; i++) { const u = i / d.length; lp += (Math.random() * 2 - 1 - lp) * (.4 - .3 * u); d[i] = lp * (1 - u) ** 2.4 * Math.min(1, i / (sr * .012)); } }
     const verb = ctx.createConvolver(); verb.buffer = ir; const wet = G(.5); verb.connect(wet); wet.connect(master);
     const dly = ctx.createDelay(2); dly.delayTime.value = beat * .75; const fb = G(.28), dlp = ctx.createBiquadFilter(); dlp.type = 'lowpass'; dlp.frequency.value = 2400;
@@ -186,7 +186,7 @@ window.Cuerda = (() => {
         o1.type = 'triangle'; o2.type = 'sawtooth'; o1.frequency.value = o2.frequency.value = hz(m); o2.detune.value = (Math.random() * 2 - 1) * 8;
         lp.type = 'lowpass'; lp.frequency.setValueAtTime(500, t); lp.frequency.linearRampToValueAtTime(1300, t + dur * .55); lp.frequency.linearRampToValueAtTime(600, end + 2);
         env.gain.setValueAtTime(0, t); env.gain.linearRampToValueAtTime(.036 * v, t + 1.5); env.gain.setValueAtTime(.036 * v, end - .1); env.gain.linearRampToValueAtTime(0, end + 2);
-        o1.connect(lp); lp.connect(env); env.connect(pads); o1.start(t); o1.stop(end + 2.1); if (!light) { o2.connect(g2); g2.connect(lp); o2.start(t); o2.stop(end + 2.1); }
+        o1.connect(lp); o2.connect(g2); g2.connect(lp); lp.connect(env); env.connect(pads); o1.start(t); o2.start(t); o1.stop(end + 2.1); o2.stop(end + 2.1);
       }
     }
     /* mode: 'gtr' solo guitarra, 'mix' guitarra con campanitas en la melodía, 'box' caja de música */
@@ -201,5 +201,18 @@ window.Cuerda = (() => {
     }
     return { play, pluck, string, render, box, setPick, warm: ns => ns.forEach(n => box(ctx.currentTime, n, 0)) };
   }
-  return { TUNING, X, CH, MEL, notesOf, hz, rng, humanize, slur, makeSynth };
+  /* Para móviles justos: nada se calcula en directo, solo se reproducen sonidos que mezcla.js ya dejó hechos, con su sala incluida */
+  function makeLite(ctx) {
+    const out = ctx.createDynamicsCompressor(), notes = new Map(), pads = new Map(); out.threshold.value = -9; out.ratio.value = 12; out.connect(ctx.destination);
+    const keep = m => { const b = ctx.createBuffer(m.R ? 2 : 1, m.L.length, m.sr); b.getChannelData(0).set(m.L); if (m.R) b.getChannelData(1).set(m.R); return b; };
+    const sound = (b, t, v) => { const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = b; g.gain.value = v; s.connect(g); g.connect(out); s.start(t); return [s, g]; };
+    function box(t, midi, v) { let n = midi, d = 0; while (!notes.has(n) && d < 13) { d = d > 0 ? -d : 1 - d; n = midi + d; } if (!notes.has(n)) return; sound(notes.get(n), t, v * 1.25)[0].playbackRate.value = 2 ** ((midi - n) / 12); }
+    function play(e, t) {
+      if (e.k === 'tine') return box(t, e.n, e.v); if (e.k !== 'pad') return; const end = t + e.d;
+      for (let n of new Set(notesOf(CH[e.id]).filter(n => n !== X).map(n => { while (n < 50) n += 12; while (n > 69) n -= 12; return n; }))) if (pads.has(n)) { const [s, g] = sound(pads.get(n), t, 0); s.loop = true; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.032 * e.v, t + 1.5); g.gain.setValueAtTime(.032 * e.v, end - .1); g.gain.linearRampToValueAtTime(0, end + 2); s.stop(end + 2.1); }
+    }
+    return { box, play, add: m => (m.what === 'pad' ? pads : notes).set(m.n, keep(m)), film: (m, t) => { const s = ctx.createBufferSource(); s.buffer = keep(m); s.connect(ctx.destination); s.start(t); return s; } };
+  }
+
+  return { TUNING, X, CH, MEL, notesOf, hz, rng, humanize, slur, makeSynth, makeLite };
 })();

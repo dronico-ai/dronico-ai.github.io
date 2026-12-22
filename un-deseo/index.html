@@ -67,7 +67,7 @@ const SAY = {
   libre: 'Cada rama guarda una nota.',
 };
 
-const { X, CH, MEL, notesOf, rng, humanize, slur, makeSynth } = window.Cuerda;
+const { X, CH, MEL, notesOf, rng, humanize, slur, makeSynth, makeLite } = window.Cuerda;
 const $ = id => document.getElementById(id);
 let state = 'rest', mode = 'film';   // film: la tarjeta · invite: la chispa llama · tour: enseña las ramas · free: se toca
 const BEAT = 60 / 84, E8 = BEAT / 2, BAR = BEAT * 3;   // compás de 3/4
@@ -293,33 +293,63 @@ addEventListener('keydown', e => { const n = +e.key; if (n >= 1 && n <= 6 && !e.
    Para probarlo a mano: ?nivel=0, 1, 2 o 3. */
 const FORCED = /[?&]nivel=([0-3])/.exec(location.search);
 let win = [], costs = [], since = 0, skip = 10, odd = false, doubt = false;
-function setLevel(n) { lvl = Math.min(3, n); win = []; costs = []; skip = 4; since = 0; resize(); }
+function setLevel(n) { lvl = Math.min(3, n); if (state === 'rest' && lvl > 1) judge(); win = []; costs = []; skip = 4; since = 0; resize(); }
 function gauge(gap, cost, now) {
-  if (FORCED || lvl > 2 || document.hidden || gap > 600) { win = []; costs = []; since = 0; return; }
+  if (FORCED || lvl > 2) { if (state === 'rest') judge(); return; }
+  if (document.hidden || gap > 600) { win = []; costs = []; since = 0; return; }
   if (skip > 0) { skip--; return; } if (!since) since = now; win.push(gap); costs.push(cost);
   if (now - since < (state === 'rest' ? 450 : 1500) || win.length < 6) return;
   const mid = a => a.sort((x, y) => x - y)[a.length >> 1], m = mid(win), c = mid(costs); win = []; costs = []; since = 0;
-  if (!(c > 15 || m > 26 && c > 7 || m > 42)) { doubt = false; return; }
+  if (!(c > 15 || m > 26 && c > 7 || m > 42)) { doubt = false; if (state === 'rest') judge(); return; }
   if (!doubt && lvl === 0 && c < 40) { doubt = true; return; } doubt = false;   // una sola medida mala puede ser un tirón al cargar: se confirma con otra
    // 30 fotogramas estables con poco trabajo es ahorro de batería, no falta de fuerza
   setLevel(c > 26 && lvl < 2 ? 2 : lvl + 1);
 }
 
 /* ===== Reproducción ===== */
+/* Sonido: en directo si el móvil puede; si no, mezclado de antemano en otro hilo mientras se ve la portada (mezcla.js).
+   Se decide midiendo cuánto tarda en calcular un segundo de música. Para probarlo a mano: ?sonido=hecho o ?sonido=directo */
+const SOUND = (/[?&]sonido=(hecho|directo)/.exec(location.search) || [])[1]; let lite = SOUND === 'hecho', judged = null, worker = null, ready = null, bank = [], waiting = null, film = null;
+function judge() {
+  return judged = judged || (async () => {
+    if (SOUND) return; if (lvl > 0) { lite = true; return; }
+    try {
+      const o = new OfflineAudioContext(2, 44100, 44100), s = makeSynth(o, BEAT); ['cadd9', 'f'].forEach(id => s.play({ k: 'pad', id, v: .8, d: 2 }, 0)); s.warm([72, 76, 79, 84]); for (let i = 0; i < 8; i++) s.box(i * .11, [72, 76, 79, 84][i % 4], .6, i % 6);
+      const t = performance.now(); await o.startRendering(); lite = performance.now() - t > 330;
+    } catch (e) { lite = false; }
+  })().then(() => { if (lite) prepare(); });
+}
+function prepare() {                                   // compone la próxima pieza y la manda a mezclar
+  if (ready || prepare.busy) return; prepare.busy = true; const next = compose(Math.random() * 2 ** 31 | 0);
+  const fail = () => { lite = false; prepare.busy = false; if (waiting) { const w = waiting; waiting = null; w(); } };
+  try {
+    if (!worker) {
+      worker = new Worker('mezcla.js'); worker.onerror = fail;
+      worker.onmessage = e => { const m = e.data; if (m.what === 'piece') { ready = { piece: prepare.next, m }; prepare.busy = false; if (waiting) { const w = waiting; waiting = null; w(); } } else if (syn && syn.add) syn.add(m); else bank.push(m); };
+      prepare.next = next; worker.postMessage({ piece: next, chords: Object.fromEntries(Object.entries(CH).map(([k, c]) => [k, c.f])) }); worker.postMessage({ notes: [...new Set([...PENTA, 60, 62, 64, 67, 69, 71, 96])], pads: Array.from({ length: 20 }, (_, i) => 50 + i).filter(n => [0, 2, 4, 5, 7, 9, 11].includes(n % 12)) });
+    } else { prepare.next = next; worker.postMessage({ piece: next, chords: Object.fromEntries(Object.entries(CH).map(([k, c]) => [k, c.f])) }); }
+  } catch (e) { fail(); }
+}
 let ctx = null, syn = null, piece = null, t0 = 0, ei = 0, si = 0, queue = [], sayT = 0, ended = false, asked = false;
 function say(s) { const e = $('say'); clearTimeout(sayT); e.classList.add('off'); sayT = setTimeout(() => { e.textContent = s; if (s) e.classList.remove('off'); }, 700); }
 function start() {
   if (!ctx) {
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) { $('title').textContent = 'Este navegador no puede sintetizar sonido'; return; }
     try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { }
-    try { ctx = new AC({ latencyHint: lvl ? 'playback' : 'balanced' }); } catch (e) { ctx = new AC(); } syn = makeSynth(ctx, BEAT, 'blanda', lvl > 1); syn.warm([60, 62, 64, 67, 69, 71, 74, 76, 79, 81, 83, 84, 86, 88]);
+    try { ctx = new AC({ latencyHint: lvl || lite ? 'playback' : 'balanced' }); } catch (e) { ctx = new AC(); }
   }
-  ctx.resume().catch(() => { }); mode = 'film'; asked = peeked = false; $('fly').hidden = true; shape(0); piece = compose(Math.random() * 2 ** 31 | 0); ei = si = 0; queue = []; ended = false; t0 = ctx.currentTime + .7; state = 'playing';
+  ctx.resume().catch(() => { }); if (state === 'wait') return; const was = state; state = 'wait'; $('go').textContent = 'Preparando…';
+  judge().then(() => { if (lite && !ready) { waiting = () => begin(was); prepare(); } else begin(was); });
+}
+function begin() {
+  if (!syn || lite !== !!syn.add) { syn = lite ? makeLite(ctx) : makeSynth(ctx, BEAT); if (lite) { bank.forEach(syn.add); bank = []; } else syn.warm([60, 62, 64, 67, 69, 71, 74, 76, 79, 81, 83, 84, 86, 88]); }
+  if (film) { try { film.stop(); } catch (e) { } film = null; }
+  mode = 'film'; asked = peeked = false; $('fly').hidden = true; shape(0); piece = lite ? ready.piece : compose(Math.random() * 2 ** 31 | 0); ei = si = 0; queue = []; ended = false; t0 = ctx.currentTime + .7; state = 'playing'; if (lite) { film = syn.film(ready.m, t0); ready = null; }
   $('title').hidden = true; $('say').hidden = $('sign').hidden = false; $('sign').textContent = '\u00a0'; $('sign').classList.add('off'); $('go').className = 'quiet'; $('go').textContent = 'Pausa'; schedule();
 }
 function schedule() {
   if (state !== 'playing') return; const now = ctx.currentTime;
-  while (ei < piece.ev.length && piece.ev[ei].t + t0 < now + 1.1) { const e = piece.ev[ei++], t = Math.max(now, e.t + t0); syn.play(e, t, 'box'); if (e.k === 'str') { queue.push(Object.assign({}, e, { t })); (e.leg || []).forEach(([d, f]) => queue.push({ t: t + d, s: e.s, f, v: e.v * .6 })); } }
+  while (ei < piece.ev.length && piece.ev[ei].t + t0 < now + 1.1) { const e = piece.ev[ei++], t = Math.max(now, e.t + t0); if (!lite) syn.play(e, t, 'box'); if (e.k === 'str') { queue.push(Object.assign({}, e, { t })); (e.leg || []).forEach(([d, f]) => queue.push({ t: t + d, s: e.s, f, v: e.v * .6 })); } }
 }
 $('go').onclick = () => {
   if (state === 'playing') { state = 'paused'; ctx.suspend(); $('go').textContent = 'Seguir'; } else if (state === 'paused') { state = 'playing'; ctx.resume(); $('go').textContent = 'Pausa'; } else start();
@@ -333,7 +363,7 @@ function frame(now) {
     if (state === 'playing') {
       while (si < piece.sections.length && piece.sections[si].t <= p) { const s = piece.sections[si++]; shape(SHAPE[s.name]); say(SAY[s.name]); }
       if (!ended && p > piece.music - 1) { ended = true; say(SAY.fin); setTimeout(() => { $('sign').textContent = SAY.firma; $('sign').classList.remove('off'); }, 1800); }
-      if (!asked && p > piece.music + 3.2) { asked = true; invite(); }
+      if (!asked && p > piece.music + 3.2) { asked = true; invite(); if (lite) prepare(); }
       if (p > piece.end) { state = 'ended'; $('go').textContent = 'Escuchar otra'; }
     }
   }
@@ -345,6 +375,6 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && sta
 const ro = new ResizeObserver(resize); ro.observe($('stage')); resize();
 if (document.fonts && document.fonts.load) document.fonts.load('700 100px Cinzel').then(letters, () => { });
 requestAnimationFrame(n => { lastF = n; frame(n); });
-window.tarjeta = { get lvl() { return lvl; }, gauge, sections: () => piece.sections, time: () => ctx.currentTime - t0, find, bough, starAt, get mode() { return mode; }, skip() { t0 = ctx.currentTime - piece.music - 1.5; ei = piece.ev.length; }, compose, makeSynth, BEAT, shape, say, SAY, now(n) { shape(n); e0 = 1.5; } };
+window.tarjeta = { get lite() { return lite; }, get film() { return film; }, judge, prepare, get ready() { return ready; }, makeLite, get lvl() { return lvl; }, gauge, sections: () => piece.sections, time: () => ctx.currentTime - t0, find, bough, starAt, get mode() { return mode; }, skip() { t0 = ctx.currentTime - piece.music - 1.5; ei = piece.ev.length; }, compose, makeSynth, BEAT, shape, say, SAY, now(n) { shape(n); e0 = 1.5; } };
 }
 </script></body></html>
