@@ -78,13 +78,13 @@ window.Cuerda = (() => {
     dura: { bright: .5, pos: .15, soft: .0008, top: 5200 },
   };
 
-  function makeSynth(ctx, beat, pick0 = 'blanda') {
+  function makeSynth(ctx, beat, pick0 = 'blanda', light = false) {   // light: sala más corta y colchón más sencillo, para móviles justos
     let pick = PICKS[pick0];
     const G = v => { const g = ctx.createGain(); g.gain.value = v; return g; };
     const sr = ctx.sampleRate, last = [], cache = new Map(), boxes = new Map();
     const lim = ctx.createDynamicsCompressor(); lim.threshold.value = -9; lim.knee.value = 4; lim.ratio.value = 14; lim.attack.value = .003; lim.release.value = .2;
     const master = G(1.15); master.connect(lim); lim.connect(ctx.destination);
-    const ir = ctx.createBuffer(2, Math.floor(3.4 * sr), sr);
+    const ir = ctx.createBuffer(2, Math.floor((light ? 1.7 : 3.4) * sr), sr);
     for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); let lp = 0; for (let i = 0; i < d.length; i++) { const u = i / d.length; lp += (Math.random() * 2 - 1 - lp) * (.4 - .3 * u); d[i] = lp * (1 - u) ** 2.4 * Math.min(1, i / (sr * .012)); } }
     const verb = ctx.createConvolver(); verb.buffer = ir; const wet = G(.5); verb.connect(wet); wet.connect(master);
     const dly = ctx.createDelay(2); dly.delayTime.value = beat * .75; const fb = G(.28), dlp = ctx.createBiquadFilter(); dlp.type = 'lowpass'; dlp.frequency.value = 2400;
@@ -171,7 +171,8 @@ window.Cuerda = (() => {
     function box(t, midi, v, s = 5) {
       if (!boxes.has(midi)) {
         const f = hz(midi), len = Math.floor(sr * 3.4), buf = ctx.createBuffer(1, len, sr), d = buf.getChannelData(0), life = 80 / midi;
-        for (const [r, a, tau] of [[1, .15, .95], [1.0013, .06, .8], [2, .02, .4], [3.01, .008, .2], [6.27, .012, .045]]) if (f * r < 11000) { const w = 2 * Math.PI * f * r / sr, q = tau * sr * life; for (let i = 0; i < len; i++) d[i] += a * Math.sin(w * i) * Math.exp(-i / q); }
+        for (const [r, a, tau] of [[1, .15, .95], [1.0013, .06, .8], [2, .02, .4], [3.01, .008, .2], [6.27, .012, .045]]) if (f * r < 11000) { // girando un vector en vez de llamar a seno y exponencial en cada muestra: suena igual y cuesta mucho menos
+          const w = 2 * Math.PI * f * r / sr, q = tau * sr * life, dc = Math.exp(-1 / q), cr = Math.cos(w) * dc, ci = Math.sin(w) * dc, n = Math.min(len, q * 11); let re = a, im = 0; for (let i = 0; i < n; i++) { d[i] += im; const t = re * cr - im * ci; im = re * ci + im * cr; re = t; } }
         const at = sr * .0025; for (let i = 0; i < len; i++) d[i] *= Math.min(1, i / at, (len - i) / 6000);
         boxes.set(midi, buf);
       }
@@ -185,7 +186,7 @@ window.Cuerda = (() => {
         o1.type = 'triangle'; o2.type = 'sawtooth'; o1.frequency.value = o2.frequency.value = hz(m); o2.detune.value = (Math.random() * 2 - 1) * 8;
         lp.type = 'lowpass'; lp.frequency.setValueAtTime(500, t); lp.frequency.linearRampToValueAtTime(1300, t + dur * .55); lp.frequency.linearRampToValueAtTime(600, end + 2);
         env.gain.setValueAtTime(0, t); env.gain.linearRampToValueAtTime(.036 * v, t + 1.5); env.gain.setValueAtTime(.036 * v, end - .1); env.gain.linearRampToValueAtTime(0, end + 2);
-        o1.connect(lp); o2.connect(g2); g2.connect(lp); lp.connect(env); env.connect(pads); o1.start(t); o2.start(t); o1.stop(end + 2.1); o2.stop(end + 2.1);
+        o1.connect(lp); lp.connect(env); env.connect(pads); o1.start(t); o1.stop(end + 2.1); if (!light) { o2.connect(g2); g2.connect(lp); o2.start(t); o2.stop(end + 2.1); }
       }
     }
     /* mode: 'gtr' solo guitarra, 'mix' guitarra con campanitas en la melodía, 'box' caja de música */

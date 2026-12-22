@@ -148,6 +148,8 @@ const SNOW = Array.from({ length: CALM ? 60 : 190 }, () => ({ x: Math.random(), 
 const SPARK = Array.from({ length: 300 }, () => ({ l: 0 })); let sp = 0;
 const vib = [0, 0, 0, 0, 0, 0].map(() => ({ a: 0, f: 0, n: 1 }));
 let FT = 215, W = 1, H = 1, from = 0, to = 0, e0 = 1, lastF = 0, first = true;
+const QUAL = [{ part: 1, dpr: 2, snow: 1, floor: 1, big: 1 }, { part: .68, dpr: 1.25, snow: .5, floor: .6, big: 1.12 }, { part: .42, dpr: 1, snow: .28, floor: .3, big: 1.3 }, { part: .34, dpr: 1, snow: .2, floor: .2, big: 1.4 }];
+let lvl = +(/[?&]nivel=([0-3])/.exec(location.search) || [0, 0])[1]; P.forEach(p => { p.hide = Math.random(); });
 const smooth = x => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
 
 function starR(a) { const k = Math.PI / 5; let h = ((a % (2 * k)) + 2 * k) % (2 * k); if (h > k) h = 2 * k - h; const n = .42, S = Math.sin(k), C = Math.cos(k); return n * S / (Math.cos(h) * n * S - Math.sin(h) * (n * C - 1)); }
@@ -176,7 +178,7 @@ function letters() {
   const st = Math.max(1, Math.sqrt(area / (P.length * .98))); for (let y = 0; y < h; y += st) for (let x = 0; x < w; x += st) { const a = x + Math.random() * st * .6 | 0, b = y + Math.random() * st * .6 | 0; if (a < w && b < h && d[(b * w + a) * 4 + 3] > 127) pts.push([a, b + H * .05]); }
   if (!pts.length) return; for (let i = pts.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0;[pts[i], pts[j]] = [pts[j], pts[i]]; } P.forEach((p, i) => { [p.wx, p.wy] = pts[i % pts.length]; });
 }
-function resize() { const b = $('stage').getBoundingClientRect(), k = Math.min(devicePixelRatio || 1, 2); W = Math.max(1, b.width); H = Math.max(1, b.height); FT = $('go').parentNode.offsetHeight; cv.width = W * k; cv.height = H * k; g.setTransform(k, 0, 0, k, 0, 0); letters(); }
+function resize() { const b = $('stage').getBoundingClientRect(), k = Math.min(devicePixelRatio || 1, QUAL[lvl].dpr); W = Math.max(1, b.width); H = Math.max(1, b.height); FT = $('go').parentNode.offsetHeight; cv.width = W * k; cv.height = H * k; g.setTransform(k, 0, 0, k, 0, 0); letters(); }
 function shape(n) { if (n === to) return; from = to; to = n; e0 = 0; }
 function strike(e) {
   vib[e.s] = { a: Math.min(1, e.v), f: e.h ? 0 : 1 - 2 ** (-e.f / 12), n: e.h || 1 };
@@ -186,12 +188,14 @@ const A = [0, 0], B = [0, 0];
 function draw(now) {
   const dt = Math.min(3, Math.max(.2, (now - lastF) / 16.67)), t = now / 1000; lastF = now; e0 = Math.min(1.5, e0 + dt * (CALM ? .05 : .0062));
   g.globalCompositeOperation = 'destination-out'; g.fillStyle = 'rgba(0,0,0,.34)'; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'lighter';
-  for (const s of SNOW) { s.y += .0011 * s.z * dt; if (s.y > 1.02) { s.y = -.02; s.x = Math.random(); } const r = 2.6 * s.z; g.globalAlpha = .5 * s.z; g.drawImage(COL[1], s.x * W + Math.sin(t * .5 + s.p) * 16 * s.z - r, s.y * H - r, r * 2, r * 2); }
+  for (let i = 0, n = SNOW.length * QUAL[lvl].snow, s; i < n && (s = SNOW[i]); i++) { s.y += .0011 * s.z * dt; if (s.y > 1.02) { s.y = -.02; s.x = Math.random(); } const r = 2.6 * s.z; g.globalAlpha = .5 * s.z; g.drawImage(COL[1], s.x * W + Math.sin(t * .5 + s.p) * 16 * s.z - r, s.y * H - r, r * 2, r * 2); }
   for (const v of vib) v.a *= Math.exp(-.026 * dt);
   for (const u of pulse) { u.w += .03 * dt; u.l *= Math.exp(-.024 * dt); }
   flyStep(dt, t);
   const amp = CALM ? 2 : Math.min(15, H * .02);
+  const part = QUAL[lvl].part, big = QUAL[lvl].big;
   for (const p of P) {
+    if (p.hide > part) continue;
     const v = vib[p.s], e = smooth(e0 - p.z); FORM[to](p, B, t); let x = B[0], y = B[1];
     if (e < 1) { FORM[from](p, A, t); x = A[0] + (x - A[0]) * e; y = A[1] + (y - A[1]) * e; }
     const uu = v.n > 1 ? p.u : p.u < v.f ? 0 : (p.u - v.f) / (1 - v.f), sh = Math.sin(Math.PI * v.n * uu) * v.a, loose = to === 0 ? 1 : to === 3 ? .12 : .35;
@@ -200,7 +204,7 @@ function draw(now) {
     let glow = 0; const pu = pulse[p.s];
     if (to === 2 && pu.l > .03) { const b = (Math.abs((p.lit ? p.lit.v : p.u * 2 - 1) - pu.v) - pu.w) / .2; glow = p.s ? Math.exp(-b * b) * pu.l : pu.l; }
     const tree = (to === 2 ? e : from === 2 ? 1 - e : 0), lit = p.lit && tree > .5, fir = tree > .5 && p.s && !lit && p.d > .12, tw = lit ? .7 + .5 * Math.sin(t * 2.4 + p.lit.v * 20) + v.a * .6 : 1;
-    const r = p.r * (1 + glow * .8) * (to === 3 ? 1 - (1 - Math.min(1, .5 + W / 1600)) * e : 1) * (.8 + Math.abs(sh) * (to === 3 ? .5 : 1)) * (lit ? 1.35 * tw : 1);
+    const r = p.r * big * (1 + glow * .8) * (to === 3 ? 1 - (1 - Math.min(1, .5 + W / 1600)) * e : 1) * (.8 + Math.abs(sh) * (to === 3 ? .5 : 1)) * (lit ? 1.35 * tw : 1);
     g.globalAlpha = Math.min(1, (.52 + v.a * .6 + glow) * (to === 1 && e > .5 ? 1 - .45 * p.d : 1) * (fir ? .75 : 1) * (lit ? 1.5 : 1)); g.drawImage(COL[lit ? (p.lit.s + (p.lit.v > 0 ? 1 : 0)) % 2 ? 3 : 0 : fir ? 4 : p.c], p.x - r, p.y - r, r * 2, r * 2);
   }
   for (const q of SPARK) if (q.l > .02) { q.l -= .01 * dt; q.vy -= .004 * dt; q.vx = q.vx * .985 + Math.sin(t * 1.4 + q.p) * .012; q.vy *= .985; q.x += q.vx * dt; q.y += q.vy * dt; const r = q.r * (.5 + q.l); g.globalAlpha = q.l * .75; g.drawImage(COL[q.c], q.x - r, q.y - r, r * 2, r * 2); }
@@ -272,7 +276,7 @@ $('fly').onclick = follow;
 let barAt = 0, barN = 0; const BACK = ['cadd9', 'am', 'f', 'g'];
 function backing() {
   if (state !== 'free' || !ctx || ctx.state !== 'running') return;
-  while (barAt < ctx.currentTime + .4) { const id = BACK[(barN >> 1) % 4], t = Math.max(barAt, ctx.currentTime), n = notesOf(CH[id]).filter(v => v !== X); if (barN % 2 === 0) syn.play({ k: 'pad', id, v: .8, d: BAR * 2 }, t); [0, 2, 1].forEach((q, i) => { if (!i || Math.random() < .6) syn.box(t + i * BEAT + Math.random() * .02, n[q] + 12, i ? .16 : .24, i); }); barAt += BAR * (1 + (Math.random() - .5) * .02); barN++; }
+  while (barAt < ctx.currentTime + .9) { const id = BACK[(barN >> 1) % 4], t = Math.max(barAt, ctx.currentTime), n = notesOf(CH[id]).filter(v => v !== X); if (barN % 2 === 0) syn.play({ k: 'pad', id, v: .8, d: BAR * 2 }, t); [0, 2, 1].forEach((q, i) => { if (!i || Math.random() < .6) syn.box(t + i * BEAT + Math.random() * .02, n[q] + 12, i ? .16 : .24, i); }); barAt += BAR * (1 + (Math.random() - .5) * .02); barN++; }
 }
 setInterval(backing, 90);
 
@@ -283,6 +287,24 @@ cv.addEventListener('pointermove', e => { if (held === e.pointerId) touch(e, fal
 for (const n of ['pointerup', 'pointercancel']) cv.addEventListener(n, () => { held = null; });
 addEventListener('keydown', e => { const n = +e.key; if (n >= 1 && n <= 6 && !e.repeat && mode === 'free') { idle = 0; if (n === 6) star(.9); else ring(6 - n, Math.random() * 1.6 - .8, .9); } });
 
+/* ===== Prueba de esfuerzo =====
+   Mientras espera en la portada, la página mide cómo dibuja este móvil y elige nivel: 0 completo, 1 ligero, 2 muy ligero, 3 a media velocidad.
+   Durante la música sigue vigilando y baja si hace falta: lo primero es que no se corte el sonido.
+   Para probarlo a mano: ?nivel=0, 1, 2 o 3. */
+const FORCED = /[?&]nivel=([0-3])/.exec(location.search);
+let win = [], costs = [], since = 0, skip = 10, odd = false, doubt = false;
+function setLevel(n) { lvl = Math.min(3, n); win = []; costs = []; skip = 4; since = 0; resize(); }
+function gauge(gap, cost, now) {
+  if (FORCED || lvl > 2 || document.hidden || gap > 600) { win = []; costs = []; since = 0; return; }
+  if (skip > 0) { skip--; return; } if (!since) since = now; win.push(gap); costs.push(cost);
+  if (now - since < (state === 'rest' ? 450 : 1500) || win.length < 6) return;
+  const mid = a => a.sort((x, y) => x - y)[a.length >> 1], m = mid(win), c = mid(costs); win = []; costs = []; since = 0;
+  if (!(c > 15 || m > 26 && c > 7 || m > 42)) { doubt = false; return; }
+  if (!doubt && lvl === 0 && c < 40) { doubt = true; return; } doubt = false;   // una sola medida mala puede ser un tirón al cargar: se confirma con otra
+   // 30 fotogramas estables con poco trabajo es ahorro de batería, no falta de fuerza
+  setLevel(c > 26 && lvl < 2 ? 2 : lvl + 1);
+}
+
 /* ===== Reproducción ===== */
 let ctx = null, syn = null, piece = null, t0 = 0, ei = 0, si = 0, queue = [], sayT = 0, ended = false, asked = false;
 function say(s) { const e = $('say'); clearTimeout(sayT); e.classList.add('off'); sayT = setTimeout(() => { e.textContent = s; if (s) e.classList.remove('off'); }, 700); }
@@ -290,19 +312,20 @@ function start() {
   if (!ctx) {
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) { $('title').textContent = 'Este navegador no puede sintetizar sonido'; return; }
     try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { }
-    try { ctx = new AC({ latencyHint: 'balanced' }); } catch (e) { ctx = new AC(); } syn = makeSynth(ctx, BEAT); syn.warm([60, 62, 64, 67, 69, 71, 74, 76, 79, 81, 83, 84, 86, 88]);
+    try { ctx = new AC({ latencyHint: lvl ? 'playback' : 'balanced' }); } catch (e) { ctx = new AC(); } syn = makeSynth(ctx, BEAT, 'blanda', lvl > 1); syn.warm([60, 62, 64, 67, 69, 71, 74, 76, 79, 81, 83, 84, 86, 88]);
   }
   ctx.resume().catch(() => { }); mode = 'film'; asked = peeked = false; $('fly').hidden = true; shape(0); piece = compose(Math.random() * 2 ** 31 | 0); ei = si = 0; queue = []; ended = false; t0 = ctx.currentTime + .7; state = 'playing';
   $('title').hidden = true; $('say').hidden = $('sign').hidden = false; $('sign').textContent = '\u00a0'; $('sign').classList.add('off'); $('go').className = 'quiet'; $('go').textContent = 'Pausa'; schedule();
 }
 function schedule() {
   if (state !== 'playing') return; const now = ctx.currentTime;
-  while (ei < piece.ev.length && piece.ev[ei].t + t0 < now + .35) { const e = piece.ev[ei++], t = Math.max(now, e.t + t0); syn.play(e, t, 'box'); if (e.k === 'str') { queue.push(Object.assign({}, e, { t })); (e.leg || []).forEach(([d, f]) => queue.push({ t: t + d, s: e.s, f, v: e.v * .6 })); } }
+  while (ei < piece.ev.length && piece.ev[ei].t + t0 < now + 1.1) { const e = piece.ev[ei++], t = Math.max(now, e.t + t0); syn.play(e, t, 'box'); if (e.k === 'str') { queue.push(Object.assign({}, e, { t })); (e.leg || []).forEach(([d, f]) => queue.push({ t: t + d, s: e.s, f, v: e.v * .6 })); } }
 }
 $('go').onclick = () => {
   if (state === 'playing') { state = 'paused'; ctx.suspend(); $('go').textContent = 'Seguir'; } else if (state === 'paused') { state = 'playing'; ctx.resume(); $('go').textContent = 'Pausa'; } else start();
 };
 const SHAPE = { nieve: 0, alas: 1, arbol: 2, palabras: 3, final: 3 };
+let before = 0;
 function frame(now) {
   requestAnimationFrame(frame);
   if (ctx && piece) {
@@ -314,13 +337,14 @@ function frame(now) {
       if (p > piece.end) { state = 'ended'; $('go').textContent = 'Escuchar otra'; }
     }
   }
-  draw(now);
+  const gap = now - before; before = now; if (lvl === 3 && (odd = !odd)) return;
+  const c0 = performance.now(); draw(now); gauge(gap, performance.now() - c0, now);
 }
 setInterval(schedule, 60);
 document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'playing') $('go').click(); else if (state === 'free') { if (document.hidden) ctx.suspend(); else { ctx.resume().catch(() => { }); barAt = ctx.currentTime + .3; } } });
 const ro = new ResizeObserver(resize); ro.observe($('stage')); resize();
 if (document.fonts && document.fonts.load) document.fonts.load('700 100px Cinzel').then(letters, () => { });
 requestAnimationFrame(n => { lastF = n; frame(n); });
-window.tarjeta = { sections: () => piece.sections, time: () => ctx.currentTime - t0, find, bough, starAt, get mode() { return mode; }, skip() { t0 = ctx.currentTime - piece.music - 1.5; ei = piece.ev.length; }, compose, makeSynth, BEAT, shape, say, SAY, now(n) { shape(n); e0 = 1.5; } };
+window.tarjeta = { get lvl() { return lvl; }, gauge, sections: () => piece.sections, time: () => ctx.currentTime - t0, find, bough, starAt, get mode() { return mode; }, skip() { t0 = ctx.currentTime - piece.music - 1.5; ei = piece.ev.length; }, compose, makeSynth, BEAT, shape, say, SAY, now(n) { shape(n); e0 = 1.5; } };
 }
 </script></body></html>
