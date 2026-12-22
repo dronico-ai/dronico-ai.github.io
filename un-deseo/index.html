@@ -27,18 +27,23 @@ background:linear-gradient(180deg,#081412 0%,#0f2a22 30%,#1d4032 56%,#5b5029 78%
 button,input{font:inherit;color:inherit}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 main{position:relative;height:100vh;height:100svh;overflow:hidden}
-#field{position:absolute;inset:0;width:100%;height:100%;display:block}
-.foot{position:absolute;left:0;right:0;bottom:0;padding:0 20px 22px;display:flex;flex-direction:column;align-items:center;gap:16px;text-align:center}
+#field{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.foot{pointer-events:none;position:absolute;left:0;right:0;bottom:0;padding:0 20px 22px;display:flex;flex-direction:column;align-items:center;gap:16px;text-align:center}
 h1{margin:0;font:700 clamp(32px,8.5vw,50px)/1.08 Cinzel,Georgia,serif;text-wrap:balance}
 #say{margin:0;min-height:2.6em;max-width:24em;font:500 clamp(19px,5vw,25px)/1.3 Cinzel,Georgia,serif;text-wrap:balance;transition:opacity .7s}
 #say.off,#sign.off{opacity:0}
 #sign{margin:0;font:700 clamp(21px,5.6vw,28px)/1.2 Cinzel,Georgia,serif;color:var(--gold);transition:opacity 1.6s}
-#go{min-height:52px;padding:0 30px;border:0;border-radius:26px;background:var(--cream);color:#1d2a1c;font-weight:700;font-size:18px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#go{pointer-events:auto;min-height:52px;padding:0 30px;border:0;border-radius:26px;background:var(--cream);color:#1d2a1c;font-weight:700;font-size:18px;cursor:pointer;-webkit-tap-highlight-color:transparent}
 #go.quiet{background:transparent;color:var(--soft);border:1px solid var(--line);min-height:44px;font-size:15px;padding:0 22px}
 #go:focus-visible{outline:2px solid var(--cream);outline-offset:2px}
 @media(max-height:520px){.foot{gap:8px;padding-bottom:10px}#say{min-height:1.3em}}
 </style></head><body><main id="stage">
 <canvas id="field" aria-hidden="true"></canvas>
+<style>
+#fly{position:absolute;left:0;top:0;width:150px;height:120px;margin:-46px 0 0 -75px;padding:66px 0 0;border:0;background:none;color:var(--gold);font:700 22px/1 Cinzel,Georgia,serif;text-align:center;cursor:pointer;opacity:0;transition:opacity 1.2s;text-shadow:0 0 12px rgba(8,20,18,.9);-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+#fly.on{opacity:1}#fly:focus-visible{outline:2px solid var(--cream);outline-offset:-6px;border-radius:20px}
+</style>
+<button id="fly" type="button" hidden>Sígueme</button>
 <div class="foot">
 <h1 id="title">Un deseo para ti</h1>
 <p id="say" aria-live="polite" hidden></p>
@@ -52,17 +57,19 @@ h1{margin:0;font:700 clamp(32px,8.5vw,50px)/1.08 Cinzel,Georgia,serif;text-wrap:
 /* ===== Lo que dice la tarjeta: se cambia aquí ===== */
 const WORDS = ['Feliz', 'Navidad'];
 const SAY = {
-  nieve: 'Esta canción no existía hace un momento.',
+  nieve: 'Esta melodía no existía hace un momento.',
   alas: 'Se está creando ahora, nota a nota,',
   arbol: 'como tus recuerdos de esta Navidad.',
   palabras: '',
   final: 'Que suenen siempre a la gente que quieres.',
   fin: 'Y feliz 2027.',
   firma: 'De Alejandro y Anda',
+  libre: 'Cada rama guarda una nota.',
 };
 
 const { X, CH, MEL, notesOf, rng, humanize, slur, makeSynth } = window.Cuerda;
 const $ = id => document.getElementById(id);
+let state = 'rest', mode = 'film';   // film: la tarjeta · invite: la chispa llama · tour: enseña las ramas · free: se toca
 const BEAT = 60 / 84, E8 = BEAT / 2, BAR = BEAT * 3;   // compás de 3/4
 
 /* ===== La pieza ===== */
@@ -181,6 +188,8 @@ function draw(now) {
   g.globalCompositeOperation = 'destination-out'; g.fillStyle = 'rgba(0,0,0,.34)'; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'lighter';
   for (const s of SNOW) { s.y += .0011 * s.z * dt; if (s.y > 1.02) { s.y = -.02; s.x = Math.random(); } const r = 2.6 * s.z; g.globalAlpha = .5 * s.z; g.drawImage(COL[1], s.x * W + Math.sin(t * .5 + s.p) * 16 * s.z - r, s.y * H - r, r * 2, r * 2); }
   for (const v of vib) v.a *= Math.exp(-.026 * dt);
+  for (const u of pulse) { u.w += .03 * dt; u.l *= Math.exp(-.024 * dt); }
+  flyStep(dt, t);
   const amp = CALM ? 2 : Math.min(15, H * .02);
   for (const p of P) {
     const v = vib[p.s], e = smooth(e0 - p.z); FORM[to](p, B, t); let x = B[0], y = B[1];
@@ -188,24 +197,102 @@ function draw(now) {
     const uu = v.n > 1 ? p.u : p.u < v.f ? 0 : (p.u - v.f) / (1 - v.f), sh = Math.sin(Math.PI * v.n * uu) * v.a, loose = to === 0 ? 1 : to === 3 ? .12 : .35;
     y += sh * Math.cos(t * (30 + 5 * p.s)) * amp * loose;
     if (first) { p.x = x; p.y = y; } const k = Math.min(1, (v.a > .05 && to < 3 ? .55 : .25) * dt); p.x += (x - p.x) * k; p.y += (y - p.y) * k;
+    let glow = 0; const pu = pulse[p.s];
+    if (to === 2 && pu.l > .03) { const b = (Math.abs((p.lit ? p.lit.v : p.u * 2 - 1) - pu.v) - pu.w) / .2; glow = p.s ? Math.exp(-b * b) * pu.l : pu.l; }
     const tree = (to === 2 ? e : from === 2 ? 1 - e : 0), lit = p.lit && tree > .5, fir = tree > .5 && p.s && !lit && p.d > .12, tw = lit ? .7 + .5 * Math.sin(t * 2.4 + p.lit.v * 20) + v.a * .6 : 1;
-    const r = p.r * (to === 3 ? 1 - (1 - Math.min(1, .5 + W / 1600)) * e : 1) * (.8 + Math.abs(sh) * (to === 3 ? .5 : 1)) * (lit ? 1.35 * tw : 1);
-    g.globalAlpha = Math.min(1, (.52 + v.a * .6) * (to === 1 && e > .5 ? 1 - .45 * p.d : 1) * (fir ? .75 : 1) * (lit ? 1.5 : 1)); g.drawImage(COL[lit ? (p.lit.s + (p.lit.v > 0 ? 1 : 0)) % 2 ? 3 : 0 : fir ? 4 : p.c], p.x - r, p.y - r, r * 2, r * 2);
+    const r = p.r * (1 + glow * .8) * (to === 3 ? 1 - (1 - Math.min(1, .5 + W / 1600)) * e : 1) * (.8 + Math.abs(sh) * (to === 3 ? .5 : 1)) * (lit ? 1.35 * tw : 1);
+    g.globalAlpha = Math.min(1, (.52 + v.a * .6 + glow) * (to === 1 && e > .5 ? 1 - .45 * p.d : 1) * (fir ? .75 : 1) * (lit ? 1.5 : 1)); g.drawImage(COL[lit ? (p.lit.s + (p.lit.v > 0 ? 1 : 0)) % 2 ? 3 : 0 : fir ? 4 : p.c], p.x - r, p.y - r, r * 2, r * 2);
   }
   for (const q of SPARK) if (q.l > .02) { q.l -= .01 * dt; q.vy -= .004 * dt; q.vx = q.vx * .985 + Math.sin(t * 1.4 + q.p) * .012; q.vy *= .985; q.x += q.vx * dt; q.y += q.vy * dt; const r = q.r * (.5 + q.l); g.globalAlpha = q.l * .75; g.drawImage(COL[q.c], q.x - r, q.y - r, r * 2, r * 2); }
   g.globalAlpha = 1; first = false;
 }
 
+/* ===== La chispa y el árbol que se toca ===== */
+const pulse = [0, 1, 2, 3, 4, 5].map(() => ({ v: 0, w: 9, l: 0 })), fly = { x: 0, y: 0, z: 1, on: 0, t: 0, step: 0 }, last = { k: -1, n: -1 };
+// Do pentatónico: cualquier rama suena bien con cualquier otra. Abajo, graves; arriba, agudas; y cinco notas de izquierda a derecha
+const PENTA = [60, 62, 64, 67, 69, 72, 74, 76, 79, 81, 84, 86, 88, 91, 93];
+const tree2 = () => { const h = Math.max(H * .3, Math.min(H * .56, W * 1.12, (H * .67 - FT - 8) / .61)); return { h, top: H * .33 - h * .46, cx: W / 2 }; };
+const bough = (k, v) => { const { h, top, cx } = tree2(); return [cx + v * h * (.075 + .067 * k), top + h * (.12 + .165 * k) + Math.abs(v) ** 1.6 * h * .035]; }, starAt = () => { const { h, top, cx } = tree2(); return [cx, top + h * .04, h * .075]; };
+const sector = v => Math.max(0, Math.min(4, Math.floor((v + 1) * 2.5)));
+function burst(x, y, n, f) { for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, q = Math.random() * f; SPARK[sp] = { x, y, vx: Math.cos(a) * q, vy: Math.sin(a) * q - f * .2, l: 1, r: 1.8 + Math.random() * 2.8, c: i % 3, p: Math.random() * 6 }; sp = (sp + 1) % SPARK.length; } }
+function ring(k, v, vol) { const [x, y] = bough(k, v); syn.box(ctx.currentTime + .004, PENTA[(5 - k) * 2 + sector(v)], vol, k); vib[k] = { a: Math.min(1, vol), f: 0, n: 2 }; pulse[k] = { v, w: 0, l: 1 }; burst(x, y, CALM ? 2 : 9, 1.7); }
+function star(vol) { const t = ctx.currentTime + .004, [x, y] = starAt();[72, 76, 79, 84, 88, 91].forEach((n, i) => syn.box(t + i * .065, n, vol * (.55 + i * .06), i)); pulse[0] = { v: 0, w: 0, l: 1.2 }; burst(x, y, CALM ? 6 : 42, 3.4); for (let k = 1; k < 6; k++) vib[k].a = .5; }
+function find(x, y, reach) {                           // la rama más cercana al dedo
+  const s = starAt(); if (Math.hypot(x - s[0], y - s[1]) < 34) return { k: 0, v: 0 };
+  let best = null, bd = reach; for (let k = 1; k < 6; k++) for (let i = 0; i <= 30; i++) { const v = i / 15 - 1, [a, b] = bough(k, v), q = Math.hypot(x - a, y - b); if (q < bd) { bd = q; best = { k, v }; } }
+  return best;
+}
+let used = 0, idle = 0;
+function touch(e, begin) {
+  if (mode !== 'free' && mode !== 'tour' || !ctx) return; const b = cv.getBoundingClientRect(), f = find(e.clientX - b.left, e.clientY - b.top, begin ? 46 : 20);
+  if (!f) { last.k = -1; return; } const n = f.k ? sector(f.v) : 0; if (!begin && f.k === last.k && n === last.n) return; last.k = f.k; last.n = n; idle = 0;
+  if (f.k) ring(f.k, f.v, begin ? .95 : .7); else star(.9); if (mode === 'free' && ++used === 6) say('');
+}
+function glowAt(x, y, z, on, t, dt) {
+  const tw = 1 + .18 * Math.sin(t * 7) + .1 * Math.sin(t * 13), a = 19 * z * on, b = 8.5 * z * tw * on; g.globalAlpha = Math.min(1, .5 * on * z); g.drawImage(COL[0], x - a, y - a, a * 2, a * 2); g.globalAlpha = Math.min(1, on * z); g.drawImage(COL[1], x - b, y - b, b * 2, b * 2);
+  if (Math.random() < .5 * dt && !CALM) burst(x, y, 1, .5);
+}
+/* A mitad de la tarjeta la chispa se deja ver un momento: pasa por detrás del árbol (más pequeña y tenue), asoma
+   por el otro lado, roza una rama que suena muy bajito y se va. */
+const PEEK = { from: 6.2, dur: 6.4 }; let peeked = false;
+function peek(dt, t) {
+  if (!piece || !ctx || state !== 'playing') return; const u = (ctx.currentTime - t0 - piece.sections[2].t - PEEK.from) / PEEK.dur; if (u < 0 || u > 1) return;
+  const { h, top, cx } = tree2(), a = -.35 + smooth(u * .5 + u * u * .5) * 4.5, R = Math.min(W * .46, h * .56) * (1 - .18 * Math.sin(Math.PI * u)), z = 1 - .42 * Math.sin(a);
+  glowAt(cx + Math.cos(a) * R, top + h * (.84 - .45 * u - .05 * Math.sin(u * 9) - Math.max(0, u - .85) * 1.8), Math.min(1.05, z), .8 * Math.min(1, u * 7, (1 - u) * 7), t, dt);
+  if (!peeked && u > .74) { peeked = true; ring(3, -.9, .3); }
+}
+function flyStep(dt, t) {
+  if (mode === 'film') { peek(dt, t); return; } fly.t += dt / 60; let x, y, z = 1, s = .05; const k = q => 1 - Math.exp(-q * dt), { h, cx } = tree2(), st = starAt();
+  if (mode === 'invite') {                             // da la vuelta a las letras en espiral y se acerca
+    const u = smooth(Math.min(1, fly.t / 4.2)), a = (1 - u) * 9, R = (1 - u) * W * .4; x = W / 2 + Math.cos(a) * R + Math.sin(t * 1.1) * 7; y = H * .33 + Math.sin(a) * R * .5 + H * .2 * u + Math.sin(t * 1.7) * 5; z = .75 + .85 * u; s = .12;
+    if (u > .8) $('fly').classList.add('on');
+  } else if (mode === 'tour') {                        // sube por el árbol de lado a lado; cada rama suena cuando la toca
+    const u = (fly.t - 2.4) / 1.05, kk = 5 - Math.max(0, u), v = .75 * Math.sin(u * 2.3 + .4);
+    if (u < 0) { x = cx + Math.cos(fly.t * 2.2) * h * .5; y = bough(5, 0)[1] + h * .05; }
+    else if (kk > .6) { [x, y] = bough(kk, v); y -= 4; s = .16; if (u >= fly.step && fly.step < 5) { ring(5 - fly.step, v, .85); fly.step++; } }
+    else { [x, y] = st; if (fly.step === 5 && kk < .1) { fly.step = 6; star(.8); mode = 'free'; idle = used = 0; say(SAY.libre); } }
+  } else {                                             // descansa junto a la estrella y, si nadie toca, vuelve a enseñar
+    idle += dt / 60; const w = t * .9; x = st[0] + Math.cos(w) * h * .15; y = st[1] + Math.sin(w) * h * .05 + Math.sin(t * 1.3) * 5; z = .8 + .25 * Math.sin(w);
+    if (idle > 9) { if (!fly.goal) fly.goal = { k: 1 + Math.random() * 5 | 0, v: Math.random() * 1.6 - .8, t: 0 }; const q = fly.goal; q.t += dt / 60; [x, y] = bough(q.k, q.v); z = 1; s = .07; if (q.t > .75) { ring(q.k, q.v, .5); fly.goal = idle > 13 ? null : { k: Math.max(1, Math.min(5, q.k + (Math.random() < .5 ? -1 : 1))), v: Math.random() * 1.6 - .8, t: 0 }; if (idle > 13) idle = 0; } } else fly.goal = null;
+  }
+  fly.x += (x - fly.x) * k(s); fly.y += (y - fly.y) * k(s); fly.z += (z - fly.z) * k(.08); fly.on += (1 - fly.on) * k(.03); glowAt(fly.x, fly.y, fly.z, fly.on, t, dt);
+  if (mode === 'invite') $('fly').style.transform = `translate(${fly.x.toFixed(1)}px,${fly.y.toFixed(1)}px)`;
+}
+function invite() {
+  mode = 'invite'; const q = P[Math.random() * P.length | 0]; Object.assign(fly, { x: q.x, y: q.y, z: .7, on: 0, t: 0, step: 0, goal: null }); $('fly').hidden = false; $('fly').classList.remove('on');
+  [84, 88, 91, 96].forEach((n, i) => syn.box(ctx.currentTime + .3 + i * .42, n, .28 + i * .05, i));
+}
+function follow() {
+  if (mode !== 'invite') return; if (ctx.state !== 'running') ctx.resume().catch(() => { });
+  mode = 'tour'; state = 'free'; fly.t = 0; fly.step = 0; $('fly').hidden = true; $('sign').classList.add('off'); say(''); shape(2); $('go').textContent = 'Volver a empezar';
+  [79, 84, 91].forEach((n, i) => syn.box(ctx.currentTime + .01 + i * .07, n, .6, i)); barAt = ctx.currentTime + .9; barN = 0;
+}
+$('fly').onclick = follow;
+// Un acompañamiento muy suave, para que hasta una sola nota suene a música
+let barAt = 0, barN = 0; const BACK = ['cadd9', 'am', 'f', 'g'];
+function backing() {
+  if (state !== 'free' || !ctx || ctx.state !== 'running') return;
+  while (barAt < ctx.currentTime + .4) { const id = BACK[(barN >> 1) % 4], t = Math.max(barAt, ctx.currentTime), n = notesOf(CH[id]).filter(v => v !== X); if (barN % 2 === 0) syn.play({ k: 'pad', id, v: .8, d: BAR * 2 }, t); [0, 2, 1].forEach((q, i) => { if (!i || Math.random() < .6) syn.box(t + i * BEAT + Math.random() * .02, n[q] + 12, i ? .16 : .24, i); }); barAt += BAR * (1 + (Math.random() - .5) * .02); barN++; }
+}
+setInterval(backing, 90);
+
+/* En el árbol final suenan las ramas que se tocan o se recorren con el dedo */
+let held = null;
+cv.addEventListener('pointerdown', e => { held = e.pointerId; last.k = -1; try { cv.setPointerCapture(held); } catch (x) { } touch(e, true); });
+cv.addEventListener('pointermove', e => { if (held === e.pointerId) touch(e, false); });
+for (const n of ['pointerup', 'pointercancel']) cv.addEventListener(n, () => { held = null; });
+addEventListener('keydown', e => { const n = +e.key; if (n >= 1 && n <= 6 && !e.repeat && mode === 'free') { idle = 0; if (n === 6) star(.9); else ring(6 - n, Math.random() * 1.6 - .8, .9); } });
+
 /* ===== Reproducción ===== */
-let ctx = null, syn = null, state = 'rest', piece = null, t0 = 0, ei = 0, si = 0, queue = [], sayT = 0, ended = false;
+let ctx = null, syn = null, piece = null, t0 = 0, ei = 0, si = 0, queue = [], sayT = 0, ended = false, asked = false;
 function say(s) { const e = $('say'); clearTimeout(sayT); e.classList.add('off'); sayT = setTimeout(() => { e.textContent = s; if (s) e.classList.remove('off'); }, 700); }
 function start() {
   if (!ctx) {
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) { $('title').textContent = 'Este navegador no puede sintetizar sonido'; return; }
     try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { }
-    try { ctx = new AC({ latencyHint: 'playback' }); } catch (e) { ctx = new AC(); } syn = makeSynth(ctx, BEAT); syn.warm([60, 62, 64, 67, 69, 71, 74, 76, 79, 81, 83, 84, 86, 88]);
+    try { ctx = new AC({ latencyHint: 'balanced' }); } catch (e) { ctx = new AC(); } syn = makeSynth(ctx, BEAT); syn.warm([60, 62, 64, 67, 69, 71, 74, 76, 79, 81, 83, 84, 86, 88]);
   }
-  ctx.resume().catch(() => { }); piece = compose(Math.random() * 2 ** 31 | 0); ei = si = 0; queue = []; ended = false; t0 = ctx.currentTime + .7; state = 'playing';
+  ctx.resume().catch(() => { }); mode = 'film'; asked = peeked = false; $('fly').hidden = true; shape(0); piece = compose(Math.random() * 2 ** 31 | 0); ei = si = 0; queue = []; ended = false; t0 = ctx.currentTime + .7; state = 'playing';
   $('title').hidden = true; $('say').hidden = $('sign').hidden = false; $('sign').textContent = '\u00a0'; $('sign').classList.add('off'); $('go').className = 'quiet'; $('go').textContent = 'Pausa'; schedule();
 }
 function schedule() {
@@ -223,16 +310,17 @@ function frame(now) {
     if (state === 'playing') {
       while (si < piece.sections.length && piece.sections[si].t <= p) { const s = piece.sections[si++]; shape(SHAPE[s.name]); say(SAY[s.name]); }
       if (!ended && p > piece.music - 1) { ended = true; say(SAY.fin); setTimeout(() => { $('sign').textContent = SAY.firma; $('sign').classList.remove('off'); }, 1800); }
+      if (!asked && p > piece.music + 3.2) { asked = true; invite(); }
       if (p > piece.end) { state = 'ended'; $('go').textContent = 'Escuchar otra'; }
     }
   }
   draw(now);
 }
 setInterval(schedule, 60);
-document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'playing') $('go').click(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'playing') $('go').click(); else if (state === 'free') { if (document.hidden) ctx.suspend(); else { ctx.resume().catch(() => { }); barAt = ctx.currentTime + .3; } } });
 const ro = new ResizeObserver(resize); ro.observe($('stage')); resize();
 if (document.fonts && document.fonts.load) document.fonts.load('700 100px Cinzel').then(letters, () => { });
 requestAnimationFrame(n => { lastF = n; frame(n); });
-window.tarjeta = { compose, makeSynth, BEAT, shape, say, SAY, now(n) { shape(n); e0 = 1.5; } };
+window.tarjeta = { sections: () => piece.sections, time: () => ctx.currentTime - t0, find, bough, starAt, get mode() { return mode; }, skip() { t0 = ctx.currentTime - piece.music - 1.5; ei = piece.ev.length; }, compose, makeSynth, BEAT, shape, say, SAY, now(n) { shape(n); e0 = 1.5; } };
 }
 </script></body></html>
