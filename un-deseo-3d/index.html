@@ -57,7 +57,7 @@ h1{margin:0;font:700 clamp(32px,8.5vw,50px)/1.08 Cinzel,Georgia,serif;text-wrap:
 /* ===== Lo que dice la tarjeta: se cambia aquí ===== */
 const WORDS = ['Feliz', 'Navidad'];
 const SAY = {
-  nieve: 'Esta canción no existía hace un momento.',
+  nieve: 'Esta melodía no existía hace un momento.',
   alas: 'Se está creando ahora, nota a nota,',
   arbol: 'como tus recuerdos de esta Navidad.',
   palabras: '',
@@ -265,8 +265,19 @@ function touch(e, begin) {
   if (!f) { near2.k = -1; return; } const n = f.k ? sector(f.th) : 0; if (!begin && f.k === near2.k) return; near2.k = f.k; near2.n = n; idle = 0;
   if (f.k) ring(f.k, f.th, begin ? .95 : .75); else star(.9); if (mode === 'free' && ++used === 6) say('');
 }
+/* A mitad de la tarjeta la chispa se deja ver un momento: pasa por detrás del árbol, asoma por el otro lado,
+   roza una rama (que suena muy bajito) y se va. Quien la vea sabrá quién es cuando vuelva al final. */
+const PEEK = { from: 6.2, dur: 6.4 }; let peeked = false;
+function peek(dt) {
+  if (!piece || !ctx || state !== 'playing') return; const u = (ctx.currentTime - t0 - piece.sections[2].t - PEEK.from) / PEEK.dur; if (u < 0 || u > 1) return;
+  const a = -.35 + smooth(u * .5 + u * u * .5) * 4.5, R = 1.12 - .22 * Math.sin(Math.PI * u), x1 = Math.cos(a) * R, z2 = -Math.sin(a) * R, y1 = -.62 + .95 * u + .1 * Math.sin(u * 9) + Math.max(0, u - .85) * 3.5, z1 = y1 * se + z2 * ce;
+  fly.y = y1 * ce - z2 * se; fly.x = x1 * ca - z1 * sa; fly.z = x1 * sa + z1 * ca;
+  const on = Math.min(1, u * 7, (1 - u) * 7), tw = 1 + .18 * Math.sin(T * 7); put(COL[0], fly.x, fly.y, fly.z, 15 * on, .5 * on); put(COL[1], fly.x, fly.y, fly.z, 6.6 * tw * on, on);
+  if (Math.random() < .5 * dt && !CALM) burst(fly.x, fly.y, fly.z, 1, .006);
+  if (!peeked && u > .74) { peeked = true; ring(3, Math.atan2(fly.z, fly.x), .3); }
+}
 function flyStep(dt) {
-  if (mode === 'film') return; fly.t += dt / 60; const k = t => 1 - Math.exp(-t * dt); let x, y, z, s = .05;
+  if (mode === 'film') { peek(dt); return; } fly.t += dt / 60; const k = t => 1 - Math.exp(-t * dt); let x, y, z, s = .05;
   if (mode === 'invite') {                             // se acerca en espiral hasta quedar delante de la cámara
     const u = smooth(Math.min(1, fly.t / 4.2)), a = (1 - u) * 9, R = (1 - u) * .9, x1 = Math.cos(a) * R + Math.sin(T * 1.1) * .035, y1 = Math.sin(a) * R * .5 - .34 * u + Math.sin(T * 1.7) * .025, z2 = u * 1.65, z1 = y1 * se + z2 * ce;
     y = y1 * ce - z2 * se; x = x1 * ca - z1 * sa; z = x1 * sa + z1 * ca; s = .12;
@@ -318,7 +329,7 @@ function start() {
     try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { }
     try { ctx = new AC({ latencyHint: 'balanced' }); } catch (e) { ctx = new AC(); } syn = makeSynth(ctx, BEAT); syn.warm([60, 62, 64, 67, 69, 71, 74, 76, 79, 81, 83, 84, 86, 88]);
   }
-  ctx.resume().catch(() => { }); mode = 'film'; asked = false; $('fly').hidden = true; hand = ((hand + Math.PI) % TAU + TAU) % TAU - Math.PI; shape(0); piece = compose(Math.random() * 2 ** 31 | 0); ei = si = 0; queue = []; ended = false; t0 = ctx.currentTime + .7; state = 'playing';
+  ctx.resume().catch(() => { }); mode = 'film'; asked = peeked = false; $('fly').hidden = true; hand = ((hand + Math.PI) % TAU + TAU) % TAU - Math.PI; shape(0); piece = compose(Math.random() * 2 ** 31 | 0); ei = si = 0; queue = []; ended = false; t0 = ctx.currentTime + .7; state = 'playing';
   $('title').hidden = true; $('say').hidden = $('sign').hidden = false; $('sign').textContent = '\u00a0'; $('sign').classList.add('off'); $('go').className = 'quiet'; $('go').textContent = 'Pausa'; schedule();
 }
 function schedule() {
@@ -347,6 +358,6 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && sta
 const ro = new ResizeObserver(resize); ro.observe($('stage')); resize();
 if (document.fonts && document.fonts.load) document.fonts.load('700 100px Cinzel').then(letters, () => { });
 requestAnimationFrame(n => { lastF = n; frame(n); });
-window.tarjeta = { draw, invite, find, project, ringR, ringY, get mode() { return mode; }, skip() { t0 = ctx.currentTime - piece.music - 1.5; ei = piece.ev.length; }, compose, makeSynth, BEAT, shape, say, SAY, now(n) { shape(n); e0 = 1.5; } };
+window.tarjeta = { sections: () => piece.sections, time: () => ctx.currentTime - t0, draw, invite, find, project, ringR, ringY, get mode() { return mode; }, peekAt(u) { t0 = ctx.currentTime - piece.sections[2].t - PEEK.from - PEEK.dur * u; ei = piece.ev.length; si = 3; shape(2); }, skip() { t0 = ctx.currentTime - piece.music - 1.5; ei = piece.ev.length; }, compose, makeSynth, BEAT, shape, say, SAY, now(n) { shape(n); e0 = 1.5; } };
 }
 </script></body></html>
