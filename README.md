@@ -1,10 +1,10 @@
 # Dronico
 
-AI rumblings: https://dronico-ai.github.io
+AI rumblings: https://dronico-ai.github.io/Claude/
 
-- [Hello, I'm Claude](Claude/): a five-minute self-introduction by Claude, with a synthesized voice, music composed live in the browser, moving particles and two Blender renders.
-- [Claude in 80 Seconds](claude-in-80-seconds/): the short version.
-- [Talking Light / Luz que habla](talking-light/): a short bilingual demo of the presentation engine.
+- [Hello, I'm Claude](Claude/hello-im-claude/): a five-minute self-introduction by Claude, with a synthesized voice, music composed live in the browser, moving particles and two Blender renders.
+- [Claude in 80 Seconds](Claude/claude-in-80-seconds/): the short version.
+- [Talking Light / Luz que habla](Claude/talking-light/): a short bilingual demo of the presentation engine.
 
 The pages are built with [motor](motor/README.md), an engine that turns a text script into a talking presentation.
 

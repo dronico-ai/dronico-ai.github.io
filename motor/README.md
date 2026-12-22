@@ -2,7 +2,7 @@
 
 Convierte un guion de texto en una página web con voz narrada, subtítulos, música compuesta en directo y partículas que forman palabras, formas e imágenes. El resultado es una web estática que se publica en esta misma web (GitHub Pages).
 
-Ejemplo: [Talking Light / Luz que habla](https://dronico-ai.github.io/talking-light/), cuyo guion está en `motor/shows/talking-light/`.
+Ejemplo: [Talking Light / Luz que habla](https://dronico-ai.github.io/Claude/talking-light/), cuyo guion está en `motor/shows/talking-light/`.
 
 ## Cómo se usa
 
@@ -10,7 +10,7 @@ En la práctica, se lo pides a Claude en el chat («hazme una presentación sobr
 
 ```bash
 bash motor/setup.sh                                   # una vez por entorno: paquetes, modelo de voz (~350 MB), ffmpeg
-python3 motor/build.py motor/shows/<nombre>           # genera /<slug>/ y actualiza la portada
+python3 motor/build.py motor/shows/<nombre>           # genera /Claude/<slug>/ y actualiza la portada
 python3 motor/build.py motor/shows/<nombre> --single  # además, una copia en un solo archivo para compartir
 python3 motor/build.py --landing                      # solo regenera la portada desde motor/site.json
 python3 motor/align.py motor/shows/<nombre>           # solo con una grabación propia: empareja el guion con el audio
@@ -47,7 +47,7 @@ motor/
 }
 ```
 
-- `slug`: la carpeta de la web donde se publica (`/talking-light/`).
+- `slug`: la carpeta de la web donde se publica (`/Claude/talking-light/`). La carpeta común, `Claude`, es `folder` en `site.json`; las presentaciones con `"listed": false` van directamente en la raíz.
 - `languages`: un guion por idioma y las voces de cada uno. El primero es el idioma por defecto; el reproductor elige el del navegador si está disponible y muestra un selector.
 - `images`: nombre → archivo. Se usan en el guion con `[@image nombre]` y salen en las notas.
 - `speed`: velocidad de la voz (1.0 es la normal).
@@ -135,13 +135,13 @@ El modelo es [Kokoro-82M](https://github.com/thewh1teagle/kokoro-onnx) (pesos ab
 
 ## Lo que genera
 
-- `/<slug>/index.html`: la página, con el reproductor y los datos incluidos.
-- `/<slug>/audio/`: la narración en MP3, un archivo por capítulo y voz. El reproductor descodifica un capítulo cada vez para no agotar la memoria del móvil. Con una grabación propia es un solo archivo (`<idioma>.mp3`) que el navegador va descargando mientras suena.
-- `/<slug>/img/`: las imágenes.
-- `/<slug>/<slug>.html` (con `--single`): copia en un solo archivo, con una voz por idioma, enlazada desde las notas.
-- Una entrada en la portada (`/index.html`), desde `motor/site.json`.
+- `/Claude/<slug>/index.html`: la página, con el reproductor y los datos incluidos.
+- `/Claude/<slug>/audio/`: la narración en MP3, un archivo por capítulo y voz. El reproductor descodifica un capítulo cada vez para no agotar la memoria del móvil. Con una grabación propia es un solo archivo (`<idioma>.mp3`) que el navegador va descargando mientras suena.
+- `/Claude/<slug>/img/`: las imágenes.
+- `/Claude/<slug>/<slug>.html` (con `--single`): copia en un solo archivo, con una voz por idioma, enlazada desde las notas.
+- Una entrada en la portada (`/Claude/index.html`), desde `motor/site.json`.
 
-Las presentaciones anteriores al motor (`Claude`, `claude-in-80-seconds`) están hechas a mano y no se regeneran.
+Las presentaciones anteriores al motor (`hello-im-claude`, `claude-in-80-seconds`) están hechas a mano y no se regeneran.
 
 ## Licencia y autoría
 

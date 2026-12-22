@@ -81,7 +81,10 @@ def build(show_dir, single=False, update_landing=True):
     if not slug or "/" in slug or slug in ("motor", "img", "audio"):
         fail(f"bad slug '{slug}'")
     site = landing.load(MOTOR / "site.json")
-    out = REPO / slug
+    # Las que salen en la portada van en su carpeta ("folder" en site.json); las que no, en la raíz de la web
+    listed = cfg.get("listed", True)
+    folder = site.get("folder", "") if listed else ""
+    out = REPO / folder / slug
     audio_dir, img_dir = out / "audio", out / "img"
     for d in (audio_dir, img_dir):
         if d.exists():
@@ -97,7 +100,6 @@ def build(show_dir, single=False, update_landing=True):
         img_bytes[key] = data
         print(f"  image {key}: {info['w']}x{info['h']}")
 
-    listed = cfg.get("listed", True)
     voices = avail = None
     if any("voices" in lc for lc in cfg["languages"].values()):  # the speech model is only loaded if some language needs it
         from voice import Voices, label_of, narrate, write_segments
@@ -143,7 +145,7 @@ def build(show_dir, single=False, update_landing=True):
     show = {"slug": slug, "languages": list(cfg["languages"]), "langs": langs, "images": imgs,
             "single": f"{slug}.html" if single else None}
     key0 = cfg.get("landing_image") or next(iter(imgs), None)
-    og = f"{site['base_url']}/{slug}/img/{key0}.jpg" if key0 else ""
+    og = f"{site['base_url']}/{folder + '/' if folder else ''}{slug}/img/{key0}.jpg" if key0 else ""
     if single and has_recording:
         print("  no single-file copy: a recording is too big to embed")
         single, show["single"] = False, None
@@ -182,9 +184,9 @@ def build(show_dir, single=False, update_landing=True):
                               "image": f"{slug}/img/{key0}.jpg" if key0 else "", "alt": alt,
                               "w": img.get("w", 1080), "h": img.get("h", 1080)})
         landing.save(MOTOR / "site.json", site)
-        landing.render(site, ENGINE / "landing.html", REPO / "index.html")
+        landing.render(site, ENGINE / "landing.html", REPO / site.get("folder", "") / "index.html")
         print("  landing page updated")
-    print(f"Done in {time.time() - t0:.0f}s. Page: {site['base_url']}/{slug}/")
+    print(f"Done in {time.time() - t0:.0f}s. Page: {site['base_url']}/{folder + '/' if folder else ''}{slug}/")
 
 
 def main():
@@ -195,7 +197,8 @@ def main():
     ap.add_argument("--landing", action="store_true", help="only rebuild the landing page from site.json")
     args = ap.parse_args()
     if args.landing:
-        landing.render(landing.load(MOTOR / "site.json"), ENGINE / "landing.html", REPO / "index.html")
+        site = landing.load(MOTOR / "site.json")
+        landing.render(site, ENGINE / "landing.html", REPO / site.get("folder", "") / "index.html")
         print("Landing page rebuilt.")
         return
     if not args.show:
