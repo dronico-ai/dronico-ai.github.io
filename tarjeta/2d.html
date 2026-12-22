@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Un deseo para ti</title>
+<meta name="description" content="Alguien ha escrito esto para ti. Ábrelo con sonido.">
+<meta name="robots" content="noindex">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="es_ES">
+<meta property="og:title" content="Un deseo para ti">
+<meta property="og:description" content="Alguien ha escrito esto para ti. Ábrelo con sonido.">
+<meta property="og:image" content="https://dronico-ai.github.io/un-deseo-3d/tarjeta.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f2a22'/%3E%3Cpath d='M16 5l3.2 7 7.6.8-5.700 5 1.700 7.500L16 21.500l-6.800 3.800 1.700-7.500-5.700-5 7.600-.8z' fill='%23f0d58a'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Mulish:wght@400;600;700&display=swap">
+<style>
+/* Noche de abeto con un resplandor de oro. Un solo tema: es una escena nocturna. */
+:root{color-scheme:dark;--cream:#fdf6e3;--soft:#d9d3b8;--gold:#f0d58a;--line:rgba(253,246,227,.26)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;color:var(--cream);font:17px/1.45 Mulish,"Segoe UI",system-ui,sans-serif;overflow:hidden;
+background:linear-gradient(180deg,#081412 0%,#0f2a22 30%,#1d4032 56%,#5b5029 78%,#2a2616 92%,#15150f 100%)}
+button,input{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+main{position:relative;height:100vh;height:100svh;overflow:hidden}
+#field{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.foot{pointer-events:none;position:absolute;left:0;right:0;bottom:0;padding:0 20px 22px;display:flex;flex-direction:column;align-items:center;gap:16px;text-align:center}
+h1{margin:0;font:700 clamp(32px,8.5vw,50px)/1.08 Cinzel,Georgia,serif;text-wrap:balance}
+#say{margin:0;min-height:2.6em;max-width:24em;font:500 clamp(19px,5vw,25px)/1.3 Cinzel,Georgia,serif;text-wrap:balance;transition:opacity .7s}
+#say.off,#sign.off{opacity:0}
+#sign{margin:0;font:700 clamp(21px,5.6vw,28px)/1.2 Cinzel,Georgia,serif;color:var(--gold);transition:opacity 1.6s}
+#go{pointer-events:auto;min-height:52px;padding:0 30px;border:0;border-radius:26px;background:var(--cream);color:#1d2a1c;font-weight:700;font-size:18px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#go.quiet{background:transparent;color:var(--soft);border:1px solid var(--line);min-height:44px;font-size:15px;padding:0 22px}
+#go:focus-visible{outline:2px solid var(--cream);outline-offset:2px}
+#by{margin:-4px 0 0;font-size:13px;color:var(--soft)}
+@media(max-height:520px){.foot{gap:8px;padding-bottom:10px}#say{min-height:1.3em}}
+</style></head><body><main id="stage">
+<canvas id="field" aria-hidden="true"></canvas>
+<style>
+#fly{position:absolute;left:0;top:0;width:150px;height:120px;margin:-46px 0 0 -75px;padding:66px 0 0;border:0;background:none;color:var(--gold);font:700 22px/1 Cinzel,Georgia,serif;text-align:center;cursor:pointer;opacity:0;transition:opacity 1.2s;text-shadow:0 0 12px rgba(8,20,18,.9);-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+#fly.on{opacity:1}#fly:focus-visible{outline:2px solid var(--cream);outline-offset:-6px;border-radius:20px}
+</style>
+<button id="fly" type="button" hidden>Sígueme</button>
+<div class="foot">
+<h1 id="title">Un deseo para ti</h1>
+<p id="say" aria-live="polite" hidden></p>
+<p id="sign" aria-live="polite" class="off" hidden></p>
+<button id="go" type="button">Abrir</button>
+<p id="by" hidden>Mensaje escrito por quien te lo envía</p>
+</div></main>
+<script src="cuerda.js"></script>
+<script src="mensaje.js"></script>
+<script>
+'use strict';
+{
+/* ===== Lo que dice la tarjeta: se cambia aquí ===== */
+const got = window.Mensaje.unpack(location.hash), MSG = got || window.Mensaje.DEF;   // el texto llega en el enlace (mensaje.js)
+const WORDS = [MSG.w1, MSG.w2].filter(Boolean); if (!WORDS.length) WORDS.push('Feliz', 'Navidad');
+const SAY = {
+  nieve: MSG.f1,
+  alas: MSG.f2,
+  arbol: MSG.f3,
+  palabras: '',
+  final: MSG.f4,
+  fin: MSG.f5,
+  firma: MSG.firma,
+  libre: 'Cada rama guarda una nota.',
+};
+
+const { X, CH, MEL, notesOf, rng, humanize, slur, makeSynth, makeLite } = window.Cuerda;
+const $ = id => document.getElementById(id);
+let state = 'rest', mode = 'film';   // film: la tarjeta · invite: la chispa llama · tour: enseña las ramas · free: se toca
+const BEAT = 60 / 84, E8 = BEAT / 2, BAR = BEAT * 3;   // compás de 3/4
+
+const newSeed = () => MSG.mel ? window.Mensaje.seed(MSG) : Math.random() * 2 ** 31 | 0;   // la de los nombres es siempre la misma
+
+/* ===== La pieza ===== */
+function compose(seed) {
+  const R = rng(seed), pick = a => a[R() * a.length | 0], ev = [], marks = [], sections = [];
+  const add = (t, s, f, v, o) => ev.push(Object.assign({ t, k: 'str', r: 'arp', s, f, v }, o));
+  const roll = (t, id, v, gap) => CH[id].f.forEach((f, s) => { if (f !== X) add(t + s * gap, s, f, v * (.8 + .2 * R()), { r: 'roll' }); });
+  const pad = (t, id, v) => ev.push({ t, k: 'pad', id, v, d: BAR });
+  const harm = (t, s, n, v) => add(t, s, [0, 0, 12, 19, 24][n], v, { h: n });
+  // Destellos: campanitas agudas afinadas con el acorde, sueltas y muy suaves
+  const glint = (t, id, v) => { const up = [...new Set(notesOf(CH[id]).filter(n => n !== X).map(n => n % 12))].map(n => 84 + n); let at = pick([1, 2, 3]); for (let i = 0, n = pick([0, 1, 1, 2]); i < n; i++) { ev.push({ t: t + at * E8, k: 'tine', n: pick(up), v: v * (.7 + R() * .5) }); at += pick([1, 2]); } };
+  const PAT = [[0, 2, 3, 4, 3, 2], [0, 3, 4, 2, 3, 4], [0, 2, 4, 3, 4, 2], [0, 2, 3, 4, 2, 3]];
+  function arp(t, id, v, full) {
+    const c = CH[id], p = pick(PAT);
+    p.forEach((s, i) => {
+      if (i === 0) s = c.f.findIndex(f => f !== X); else if (c.f[s] === X) s = 3;
+      if (!full && i % 2 && R() < .25) return;
+      const at = t + i * E8, vel = v * (i === 0 ? 1 : i % 2 ? .52 : .66);
+      if (s === 2 && c.f[2] === 2 && i && R() < .45) add(at, 2, 0, vel, { leg: [[.07 + R() * .07, 2, 'hammer']] });
+      else add(at, s, c.f[s], vel, i ? {} : { r: 'bass' });
+    });
+  }
+  let idx = 2;
+  const RHY = [[0, 2, 3, 4, 6], [0, 3, 4, 5, 6, 10], [2, 3, 4, 6, 8, 9], [0, 1, 2, 4, 6, 9]];  // corcheas en dos compases
+  function sing(t, ids, lo, hi, v) {
+    let rhy = pick(RHY);
+    for (let b = 0; b + 1 < ids.length; b += 2) {
+      if (b % 4 === 0) rhy = pick(RHY);
+      rhy.forEach((p, i) => {
+        const pcs = new Set(notesOf(CH[ids[b + (p >= 6 ? 1 : 0)]]).filter(n => n !== X).map(n => n % 12)), last = i === rhy.length - 1, strong = p % 6 === 0 || last;
+        idx = Math.max(lo, Math.min(hi, idx + pick(b % 4 === 0 ? [1, 1, 2, -1, 1] : [-1, -1, -2, 1, -1])));
+        if (strong) { let best = idx, d = 99; for (let j = lo; j <= hi; j++) if (pcs.has((62 + MEL[j]) % 12) && Math.abs(j - idx) < d) { d = Math.abs(j - idx); best = j; } idx = best; }
+        note(t + b * BAR + p * E8, MEL[idx], v * (strong ? 1 : .78), last);
+      });
+    }
+  }
+  function note(at, f, v, long) {                      // las largas llegan a menudo con un adorno ligado
+    const o = { r: 'mel', vib: long }, i = MEL.indexOf(f);
+    if (long && R() < .6) { const up = i > 0 && R() < .45, j = up ? i - 1 : Math.min(7, i + 1); if (j !== i && Math.abs(MEL[j] - f) <= 3) { add(at, 5, MEL[j], v, Object.assign(o, { leg: [[.075 + R() * .05, f, up ? 'hammer' : 'pull']] })); return; } }
+    add(at, 5, f, v, o);
+  }
+
+  let t = 0;
+  const sec = (name, ids, fn) => { sections.push({ t, name }); ids.forEach((id, b) => pad(t + b * BAR, id, name === 'nieve' && b < 2 ? .4 : .85)); fn(t, ids); t += ids.length * BAR; };
+  sec('nieve', ['open', 'open', 'cadd9', 'cadd9', 'f', 'd'], (t0, ids) => ids.forEach((id, b) => {
+    const at = t0 + b * BAR;
+    if (b % 2 === 0) roll(at, id, .7, .15); else { const n = pick([[2, 3, 2], [3, 2, 4], [2, 2, 3]]); [5, 4, 3].forEach((s, i) => harm(at + (i * 2) * E8, s, n[i], .5)); }
+  }));
+  sec('alas', [...pick([['cadd9', 'em', 'f', 'g'], ['cadd9', 'g', 'am', 'f']]), ...pick([['am', 'em', 'f', 'd'], ['f', 'cadd9', 'am', 'g']])],
+    (t0, ids) => { ids.forEach((id, b) => { arp(t0 + b * BAR, id, .66, false); if (b > 3) glint(t0 + b * BAR, id, .22); }); sing(t0, ids, 0, 5, .82); });
+  // Un guiño: las primeras frases de «Noche de paz» (F. X. Gruber, 1818), que caben enteras en la 1ª cuerda
+  sec('arbol', ['c', 'cadd9', 'c', 'am', 'g', 'g', 'cadd9', 'c'], (t0, ids) => {
+    ids.forEach((id, b) => { arp(t0 + b * BAR, id, .6, true); glint(t0 + b * BAR, id, .24); });
+    [[0, 5, 0], [1.5, 7, 0], [2, 5, 0], [3, 2, 1], [6, 5, 0], [7.5, 7, 0], [8, 5, 0], [9, 2, 1], [12, 12, 0], [14, 12, 0], [15, 9, 1], [18, 10, 0], [20, 10, 0], [21, 5, 1]]
+      .forEach(([b, f, long]) => note(t0 + b * BEAT, f, long ? .9 : .84, !!long && f !== 9));
+  });
+  sec('palabras', [...pick([['f', 'c', 'am', 'g'], ['f', 'g', 'em', 'am']]), ...pick([['f', 'c', 'd', 'g'], ['f', 'em', 'f', 'g']])], (t0, ids) => {
+    ev.push({ t: t0, k: 'tine', n: 79, v: .8 }, { t: t0 + BEAT, k: 'tine', n: 84, v: .6 }, { t: t0 + 4 * BAR, k: 'tine', n: 86, v: .6 });
+    ids.forEach((id, b) => { arp(t0 + b * BAR, id, .76, true); glint(t0 + b * BAR, id, .3); }); idx = 4; sing(t0, ids, 2, 7, .95);
+  });
+  sec('final', ['f', 'g', 'cadd9', 'open'], (t0, ids) => {
+    roll(t0, 'f', .6, .09); note(t0 + 2 * BEAT, 7, .7, true); roll(t0 + BAR, 'g', .52, .11); note(t0 + BAR + 2 * BEAT, 5, .62, true);
+    roll(t0 + 2 * BAR, 'cadd9', .55, .14); harm(t0 + 2 * BAR + 5 * E8, 4, 2, .4); roll(t0 + 3 * BAR, 'open', .5, .2); harm(t0 + 3 * BAR + 5.2 * E8, 5, 2, .42); harm(t0 + 3 * BAR + 6.6 * E8, 5, 4, .3);
+  });
+  return slur(humanize({ ev, marks, sections, music: t, end: t + 6 }, R, BAR), R, .5);
+}
+
+/* ===== La luz: las mismas partículas son cuerdas, alas, árbol y palabras ===== */
+const cv = $('field'), g = cv.getContext('2d'), CALM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const dot = c => { const s = document.createElement('canvas'); s.width = s.height = 32; const q = s.getContext('2d'), r = q.createRadialGradient(16, 16, 0, 16, 16, 16); r.addColorStop(0, `rgba(${c},1)`); r.addColorStop(.22, `rgba(${c},.8)`); r.addColorStop(.5, `rgba(${c},.18)`); r.addColorStop(1, `rgba(${c},0)`); q.fillStyle = r; q.fillRect(0, 0, 32, 32); return s; };
+const COL = [[240, 200, 110], [253, 246, 227], [255, 222, 160], [255, 74, 58], [150, 205, 150]].map(dot);
+const NS = 6, PER = 450, P = Array.from({ length: NS * PER }, (_, i) => ({ s: i % NS, u: (Math.floor(i / NS) + Math.random()) / PER, x: 0, y: 0, wx: 0, wy: 0, d: Math.random() ** 1.7, q: Math.random(), a: Math.random() * 6.283, j: Math.random() * 2 - 1, z: Math.random() * .45, r: 2.3 + Math.random() * 2.1, c: Math.random() * 3 | 0 }));
+const LIGHTS = Array.from({ length: 34 }, (_, i) => ({ s: 1 + i % 5, v: Math.random() * 1.8 - .9, d: Math.random() ** 2 * .7 }));
+P.forEach((p, i) => { if (p.s && p.q < .13) { const o = LIGHTS.filter(l => l.s === p.s); p.lit = o[i % o.length]; } });
+const SNOW = Array.from({ length: CALM ? 60 : 190 }, () => ({ x: Math.random(), y: Math.random(), z: .35 + Math.random() * .8, p: Math.random() * 6.28 }));
+const SPARK = Array.from({ length: 300 }, () => ({ l: 0 })); let sp = 0;
+const vib = [0, 0, 0, 0, 0, 0].map(() => ({ a: 0, f: 0, n: 1 }));
+let FT = 215, W = 1, H = 1, from = 0, to = 0, e0 = 1, lastF = 0, first = true;
+const QUAL = [{ part: 1, dpr: 2, snow: 1, floor: 1, big: 1 }, { part: .68, dpr: 1.25, snow: .5, floor: .6, big: 1.12 }, { part: .42, dpr: 1, snow: .28, floor: .3, big: 1.3 }, { part: .34, dpr: 1, snow: .2, floor: .2, big: 1.4 }];
+let lvl = +(/[?&]nivel=([0-3])/.exec(location.search) || [0, 0])[1]; P.forEach(p => { p.hide = Math.random(); });
+const smooth = x => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
+
+function starR(a) { const k = Math.PI / 5; let h = ((a % (2 * k)) + 2 * k) % (2 * k); if (h > k) h = 2 * k - h; const n = .42, S = Math.sin(k), C = Math.cos(k); return n * S / (Math.cos(h) * n * S - Math.sin(h) * (n * C - 1)); }
+const FORM = [
+  (p, o) => { o[0] = 18 + p.u * (W - 36); o[1] = H * .13 + p.s * H * .44 / 5 + p.j * 1.2; },
+  (p, o, t) => {                                       // alas: cada cuerda, una pluma a cada lado
+    const v = p.u * 2 - 1, a = Math.abs(v), sg = v < 0 ? -1 : 1, b = 1 - a, k = p.s / 5, z = (q, r, s, e) => b * b * b * q + 3 * b * b * a * r + 3 * b * a * a * s + a * a * a * e;
+    const x = z(.03, .22 - .06 * k, .8 - .34 * k, 1 - .52 * k), y = z(.1 + .12 * k, -.95 + .75 * k, -1.02 + .95 * k, -.12 + .95 * k);
+    o[0] = W / 2 + sg * x * Math.min(W * .47, H * .8); o[1] = H * .37 + y * Math.min(H * .34, W * .62) + p.d * H * .07 * Math.sin(Math.PI * a) + p.j + (CALM ? 0 : Math.sin(t * .9 + a * 3) * 5 * a);
+  },
+  (p, o, t) => {                                       // árbol: la 6ª cuerda es la estrella, las otras cinco son ramas
+    const h = Math.max(H * .3, Math.min(H * .56, W * 1.12, (H * .67 - FT - 8) / .61)), top = H * .33 - h * .46, cx = W / 2;
+    if (p.s === 0) { const r = starR(p.a) * (p.q < .6 ? 1 : Math.sqrt(p.q)) * h * .075; o[0] = cx + Math.sin(p.a) * r; o[1] = top + h * .04 - Math.cos(p.a) * r; return; }
+    if (p.s === 5 && p.q > .93) { o[0] = cx + p.j * h * .035; o[1] = top + h * (.97 + p.u * .1); return; }
+    const l = p.lit, v = l ? l.v : p.u * 2 - 1, d = l ? l.d : p.d * .92, k = p.s, hw = h * (.075 + .067 * k), tier = h * (.12 + .035 * k), y = top + h * (.12 + .165 * k), sway = CALM ? 0 : Math.sin(t * .7 + k) * 1.5;
+    o[0] = cx + v * hw * (1 - d) + sway + (l ? Math.cos(p.a) * 2.6 : 0); o[1] = y - d * tier + Math.abs(v) ** 1.6 * h * .035 * (1 - d) - Math.cos(v * 9) * h * .006 + (l ? Math.sin(p.a) * 2.6 : 0);
+  },
+  (p, o) => { o[0] = p.wx; o[1] = p.wy; },
+];
+function letters() {
+  const w = Math.round(W), h = Math.round(H * .56), c = document.createElement('canvas'); c.width = w; c.height = h; const q = c.getContext('2d', { willReadFrequently: true });
+  const one = W > H * 1.5, L = one ? [WORDS.join(' ')] : WORDS; q.font = '700 100px Cinzel, Georgia, serif';
+  const fs = Math.min(100 * w * .86 / Math.max(...L.map(s => q.measureText(s).width)), h / L.length * .78); q.font = `700 ${fs}px Cinzel, Georgia, serif`; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillStyle = '#fff';
+  L.forEach((s, i) => q.fillText(s, w / 2, h / 2 + (i - (L.length - 1) / 2) * fs * 1.12));
+  const d = q.getImageData(0, 0, w, h).data, pts = []; let area = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 127) area++;
+  const st = Math.max(1, Math.sqrt(area / (P.length * .98))); for (let y = 0; y < h; y += st) for (let x = 0; x < w; x += st) { const a = x + Math.random() * st * .6 | 0, b = y + Math.random() * st * .6 | 0; if (a < w && b < h && d[(b * w + a) * 4 + 3] > 127) pts.push([a, b + H * .05]); }
+  if (!pts.length) return; for (let i = pts.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0;[pts[i], pts[j]] = [pts[j], pts[i]]; } P.forEach((p, i) => { [p.wx, p.wy] = pts[i % pts.length]; });
+}
+function resize() { const b = $('stage').getBoundingClientRect(), k = Math.min(devicePixelRatio || 1, QUAL[lvl].dpr); W = Math.max(1, b.width); H = Math.max(1, b.height); FT = $('go').parentNode.offsetHeight; cv.width = W * k; cv.height = H * k; g.setTransform(k, 0, 0, k, 0, 0); letters(); }
+function shape(n) { if (n === to) return; from = to; to = n; e0 = 0; }
+function strike(e) {
+  vib[e.s] = { a: Math.min(1, e.v), f: e.h ? 0 : 1 - 2 ** (-e.f / 12), n: e.h || 1 };
+  for (let i = 0; i < (CALM ? 1 : 3 + 6 * e.v); i++) { const p = P[(Math.random() * PER | 0) * NS + e.s], a = Math.random() * 6.28, q = Math.random() * 1.2; SPARK[sp] = { x: p.x, y: p.y, vx: Math.cos(a) * q, vy: Math.sin(a) * q - .4, l: 1, r: 1.8 + Math.random() * 2.6, c: i % 3, p: Math.random() * 6 }; sp = (sp + 1) % SPARK.length; }
+}
+const A = [0, 0], B = [0, 0];
+function draw(now) {
+  const dt = Math.min(3, Math.max(.2, (now - lastF) / 16.67)), t = now / 1000; lastF = now; e0 = Math.min(1.5, e0 + dt * (CALM ? .05 : .0062));
+  g.globalCompositeOperation = 'destination-out'; g.fillStyle = 'rgba(0,0,0,.34)'; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'lighter';
+  for (let i = 0, n = SNOW.length * QUAL[lvl].snow, s; i < n && (s = SNOW[i]); i++) { s.y += .0011 * s.z * dt; if (s.y > 1.02) { s.y = -.02; s.x = Math.random(); } const r = 2.6 * s.z; g.globalAlpha = .5 * s.z; g.drawImage(COL[1], s.x * W + Math.sin(t * .5 + s.p) * 16 * s.z - r, s.y * H - r, r * 2, r * 2); }
+  for (const v of vib) v.a *= Math.exp(-.026 * dt);
+  for (const u of pulse) { u.w += .03 * dt; u.l *= Math.exp(-.024 * dt); }
+  flyStep(dt, t);
+  const amp = CALM ? 2 : Math.min(15, H * .02);
+  const part = QUAL[lvl].part, big = QUAL[lvl].big;
+  for (const p of P) {
+    if (p.hide > part) continue;
+    const v = vib[p.s], e = smooth(e0 - p.z); FORM[to](p, B, t); let x = B[0], y = B[1];
+    if (e < 1) { FORM[from](p, A, t); x = A[0] + (x - A[0]) * e; y = A[1] + (y - A[1]) * e; }
+    const uu = v.n > 1 ? p.u : p.u < v.f ? 0 : (p.u - v.f) / (1 - v.f), sh = Math.sin(Math.PI * v.n * uu) * v.a, loose = to === 0 ? 1 : to === 3 ? .12 : .35;
+    y += sh * Math.cos(t * (30 + 5 * p.s)) * amp * loose;
+    if (first) { p.x = x; p.y = y; } const k = Math.min(1, (v.a > .05 && to < 3 ? .55 : .25) * dt); p.x += (x - p.x) * k; p.y += (y - p.y) * k;
+    let glow = 0; const pu = pulse[p.s];
+    if (to === 2 && pu.l > .03) { const b = (Math.abs((p.lit ? p.lit.v : p.u * 2 - 1) - pu.v) - pu.w) / .2; glow = p.s ? Math.exp(-b * b) * pu.l : pu.l; }
+    const tree = (to === 2 ? e : from === 2 ? 1 - e : 0), lit = p.lit && tree > .5, fir = tree > .5 && p.s && !lit && p.d > .12, tw = lit ? .7 + .5 * Math.sin(t * 2.4 + p.lit.v * 20) + v.a * .6 : 1;
+    const r = p.r * big * (1 + glow * .8) * (to === 3 ? 1 - (1 - Math.min(1, .5 + W / 1600)) * e : 1) * (.8 + Math.abs(sh) * (to === 3 ? .5 : 1)) * (lit ? 1.35 * tw : 1);
+    g.globalAlpha = Math.min(1, (.52 + v.a * .6 + glow) * (to === 1 && e > .5 ? 1 - .45 * p.d : 1) * (fir ? .75 : 1) * (lit ? 1.5 : 1)); g.drawImage(COL[lit ? (p.lit.s + (p.lit.v > 0 ? 1 : 0)) % 2 ? 3 : 0 : fir ? 4 : p.c], p.x - r, p.y - r, r * 2, r * 2);
+  }
+  for (const q of SPARK) if (q.l > .02) { q.l -= .01 * dt; q.vy -= .004 * dt; q.vx = q.vx * .985 + Math.sin(t * 1.4 + q.p) * .012; q.vy *= .985; q.x += q.vx * dt; q.y += q.vy * dt; const r = q.r * (.5 + q.l); g.globalAlpha = q.l * .75; g.drawImage(COL[q.c], q.x - r, q.y - r, r * 2, r * 2); }
+  g.globalAlpha = 1; first = false;
+}
+
+/* ===== La chispa y el árbol que se toca ===== */
+const pulse = [0, 1, 2, 3, 4, 5].map(() => ({ v: 0, w: 9, l: 0 })), fly = { x: 0, y: 0, z: 1, on: 0, t: 0, step: 0 }, last = { k: -1, n: -1 };
+// Do pentatónico: cualquier rama suena bien con cualquier otra. Abajo, graves; arriba, agudas; y cinco notas de izquierda a derecha
+const PENTA = [60, 62, 64, 67, 69, 72, 74, 76, 79, 81, 84, 86, 88, 91, 93];
+const tree2 = () => { const h = Math.max(H * .3, Math.min(H * .56, W * 1.12, (H * .67 - FT - 8) / .61)); return { h, top: H * .33 - h * .46, cx: W / 2 }; };
+const bough = (k, v) => { const { h, top, cx } = tree2(); return [cx + v * h * (.075 + .067 * k), top + h * (.12 + .165 * k) + Math.abs(v) ** 1.6 * h * .035]; }, starAt = () => { const { h, top, cx } = tree2(); return [cx, top + h * .04, h * .075]; };
+const sector = v => Math.max(0, Math.min(4, Math.floor((v + 1) * 2.5)));
+function burst(x, y, n, f) { for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, q = Math.random() * f; SPARK[sp] = { x, y, vx: Math.cos(a) * q, vy: Math.sin(a) * q - f * .2, l: 1, r: 1.8 + Math.random() * 2.8, c: i % 3, p: Math.random() * 6 }; sp = (sp + 1) % SPARK.length; } }
+function ring(k, v, vol) { const [x, y] = bough(k, v); syn.box(ctx.currentTime + .004, PENTA[(5 - k) * 2 + sector(v)], vol, k); vib[k] = { a: Math.min(1, vol), f: 0, n: 2 }; pulse[k] = { v, w: 0, l: 1 }; burst(x, y, CALM ? 2 : 9, 1.7); }
+function star(vol) { const t = ctx.currentTime + .004, [x, y] = starAt();[72, 76, 79, 84, 88, 91].forEach((n, i) => syn.box(t + i * .065, n, vol * (.55 + i * .06), i)); pulse[0] = { v: 0, w: 0, l: 1.2 }; burst(x, y, CALM ? 6 : 42, 3.4); for (let k = 1; k < 6; k++) vib[k].a = .5; }
+function find(x, y, reach) {                           // la rama más cercana al dedo
+  const s = starAt(); if (Math.hypot(x - s[0], y - s[1]) < 34) return { k: 0, v: 0 };
+  let best = null, bd = reach; for (let k = 1; k < 6; k++) for (let i = 0; i <= 30; i++) { const v = i / 15 - 1, [a, b] = bough(k, v), q = Math.hypot(x - a, y - b); if (q < bd) { bd = q; best = { k, v }; } }
+  return best;
+}
+let used = 0, idle = 0;
+function touch(e, begin) {
+  if (mode !== 'free' && mode !== 'tour' || !ctx) return; const b = cv.getBoundingClientRect(), f = find(e.clientX - b.left, e.clientY - b.top, begin ? 46 : 20);
+  if (!f) { last.k = -1; return; } const n = f.k ? sector(f.v) : 0; if (!begin && f.k === last.k && n === last.n) return; last.k = f.k; last.n = n; idle = 0;
+  if (f.k) ring(f.k, f.v, begin ? .95 : .7); else star(.9); if (mode === 'free' && ++used === 6) say('');
+}
+function glowAt(x, y, z, on, t, dt) {
+  const tw = 1 + .18 * Math.sin(t * 7) + .1 * Math.sin(t * 13), a = 19 * z * on, b = 8.5 * z * tw * on; g.globalAlpha = Math.min(1, .5 * on * z); g.drawImage(COL[0], x - a, y - a, a * 2, a * 2); g.globalAlpha = Math.min(1, on * z); g.drawImage(COL[1], x - b, y - b, b * 2, b * 2);
+  if (Math.random() < .5 * dt && !CALM) burst(x, y, 1, .5);
+}
+/* A mitad de la tarjeta la chispa se deja ver un momento: pasa por detrás del árbol (más pequeña y tenue), asoma
+   por el otro lado, roza una rama que suena muy bajito y se va. */
+const PEEK = { from: 6.2, dur: 6.4 }; let peeked = false;
+function peek(dt, t) {
+  if (!piece || !ctx || state !== 'playing') return; const u = (ctx.currentTime - t0 - piece.sections[2].t - PEEK.from) / PEEK.dur; if (u < 0 || u > 1) return;
+  const { h, top, cx } = tree2(), a = -.35 + smooth(u * .5 + u * u * .5) * 4.5, R = Math.min(W * .46, h * .56) * (1 - .18 * Math.sin(Math.PI * u)), z = 1 - .42 * Math.sin(a);
+  glowAt(cx + Math.cos(a) * R, top + h * (.84 - .45 * u - .05 * Math.sin(u * 9) - Math.max(0, u - .85) * 1.8), Math.min(1.05, z), .8 * Math.min(1, u * 7, (1 - u) * 7), t, dt);
+  if (!peeked && u > .74) { peeked = true; ring(3, -.9, .3); }
+}
+function flyStep(dt, t) {
+  if (mode === 'film') { peek(dt, t); return; } fly.t += dt / 60; let x, y, z = 1, s = .05; const k = q => 1 - Math.exp(-q * dt), { h, cx } = tree2(), st = starAt();
+  if (mode === 'invite') {                             // da la vuelta a las letras en espiral y se acerca
+    const u = smooth(Math.min(1, fly.t / 4.2)), a = (1 - u) * 9, R = (1 - u) * W * .4; x = W / 2 + Math.cos(a) * R + Math.sin(t * 1.1) * 7; y = H * .33 + Math.sin(a) * R * .5 + H * .2 * u + Math.sin(t * 1.7) * 5; z = .75 + .85 * u; s = .12;
+    if (u > .8) $('fly').classList.add('on');
+  } else if (mode === 'tour') {                        // sube por el árbol de lado a lado; cada rama suena cuando la toca
+    const u = (fly.t - 2.4) / 1.05, kk = 5 - Math.max(0, u), v = .75 * Math.sin(u * 2.3 + .4);
+    if (u < 0) { x = cx + Math.cos(fly.t * 2.2) * h * .5; y = bough(5, 0)[1] + h * .05; }
+    else if (kk > .6) { [x, y] = bough(kk, v); y -= 4; s = .16; if (u >= fly.step && fly.step < 5) { ring(5 - fly.step, v, .85); fly.step++; } }
+    else { [x, y] = st; if (fly.step === 5 && kk < .1) { fly.step = 6; star(.8); mode = 'free'; idle = used = 0; say(SAY.libre); } }
+  } else {                                             // descansa junto a la estrella y, si nadie toca, vuelve a enseñar
+    idle += dt / 60; const w = t * .9; x = st[0] + Math.cos(w) * h * .15; y = st[1] + Math.sin(w) * h * .05 + Math.sin(t * 1.3) * 5; z = .8 + .25 * Math.sin(w);
+    if (idle > 9) { if (!fly.goal) fly.goal = { k: 1 + Math.random() * 5 | 0, v: Math.random() * 1.6 - .8, t: 0 }; const q = fly.goal; q.t += dt / 60; [x, y] = bough(q.k, q.v); z = 1; s = .07; if (q.t > .75) { ring(q.k, q.v, .5); fly.goal = idle > 13 ? null : { k: Math.max(1, Math.min(5, q.k + (Math.random() < .5 ? -1 : 1))), v: Math.random() * 1.6 - .8, t: 0 }; if (idle > 13) idle = 0; } } else fly.goal = null;
+  }
+  fly.x += (x - fly.x) * k(s); fly.y += (y - fly.y) * k(s); fly.z += (z - fly.z) * k(.08); fly.on += (1 - fly.on) * k(.03); glowAt(fly.x, fly.y, fly.z, fly.on, t, dt);
+  if (mode === 'invite') $('fly').style.transform = `translate(${fly.x.toFixed(1)}px,${fly.y.toFixed(1)}px)`;
+}
+function invite() {
+  mode = 'invite'; const q = P[Math.random() * P.length | 0]; Object.assign(fly, { x: q.x, y: q.y, z: .7, on: 0, t: 0, step: 0, goal: null }); $('fly').hidden = false; $('fly').classList.remove('on');
+  [84, 88, 91, 96].forEach((n, i) => syn.box(ctx.currentTime + .3 + i * .42, n, .28 + i * .05, i));
+}
+function follow() {
+  if (mode !== 'invite') return; if (ctx.state !== 'running') ctx.resume().catch(() => { });
+  mode = 'tour'; state = 'free'; fly.t = 0; fly.step = 0; $('fly').hidden = true; $('sign').classList.add('off'); say(''); shape(2); $('go').textContent = 'Volver a empezar';
+  [79, 84, 91].forEach((n, i) => syn.box(ctx.currentTime + .01 + i * .07, n, .6, i)); barAt = ctx.currentTime + .9; barN = 0;
+}
+$('fly').onclick = follow;
+// Un acompañamiento muy suave, para que hasta una sola nota suene a música
+let barAt = 0, barN = 0; const BACK = ['cadd9', 'am', 'f', 'g'];
+function backing() {
+  if (state !== 'free' || !ctx || ctx.state !== 'running') return;
+  while (barAt < ctx.currentTime + .9) { const id = BACK[(barN >> 1) % 4], t = Math.max(barAt, ctx.currentTime), n = notesOf(CH[id]).filter(v => v !== X); if (barN % 2 === 0) syn.play({ k: 'pad', id, v: .8, d: BAR * 2 }, t); [0, 2, 1].forEach((q, i) => { if (!i || Math.random() < .6) syn.box(t + i * BEAT + Math.random() * .02, n[q] + 12, i ? .16 : .24, i); }); barAt += BAR * (1 + (Math.random() - .5) * .02); barN++; }
+}
+setInterval(backing, 90);
+
+/* En el árbol final suenan las ramas que se tocan o se recorren con el dedo */
+let held = null;
+cv.addEventListener('pointerdown', e => { held = e.pointerId; last.k = -1; try { cv.setPointerCapture(held); } catch (x) { } touch(e, true); });
+cv.addEventListener('pointermove', e => { if (held === e.pointerId) touch(e, false); });
+for (const n of ['pointerup', 'pointercancel']) cv.addEventListener(n, () => { held = null; });
+addEventListener('keydown', e => { const n = +e.key; if (n >= 1 && n <= 6 && !e.repeat && mode === 'free') { idle = 0; if (n === 6) star(.9); else ring(6 - n, Math.random() * 1.6 - .8, .9); } });
+
+/* ===== Prueba de esfuerzo =====
+   Mientras espera en la portada, la página mide cómo dibuja este móvil y elige nivel: 0 completo, 1 ligero, 2 muy ligero, 3 a media velocidad.
+   Durante la música sigue vigilando y baja si hace falta: lo primero es que no se corte el sonido.
+   Para probarlo a mano: ?nivel=0, 1, 2 o 3. */
+const FORCED = /[?&]nivel=([0-3])/.exec(location.search);
+let win = [], costs = [], since = 0, skip = 10, odd = false, doubt = false;
+function setLevel(n) { lvl = Math.min(3, n); if (state === 'rest' && lvl > 1) judge(); win = []; costs = []; skip = 4; since = 0; resize(); }
+function gauge(gap, cost, now) {
+  if (FORCED || lvl > 2) { if (state === 'rest') judge(); return; }
+  if (document.hidden || gap > 600) { win = []; costs = []; since = 0; return; }
+  if (skip > 0) { skip--; return; } if (!since) since = now; win.push(gap); costs.push(cost);
+  if (now - since < (state === 'rest' ? 450 : 1500) || win.length < 6) return;
+  const mid = a => a.sort((x, y) => x - y)[a.length >> 1], m = mid(win), c = mid(costs); win = []; costs = []; since = 0;
+  if (!(c > 15 || m > 26 && c > 7 || m > 42)) { doubt = false; if (state === 'rest') judge(); return; }
+  if (!doubt && lvl === 0 && c < 40) { doubt = true; return; } doubt = false;   // una sola medida mala puede ser un tirón al cargar: se confirma con otra
+   // 30 fotogramas estables con poco trabajo es ahorro de batería, no falta de fuerza
+  setLevel(c > 26 && lvl < 2 ? 2 : lvl + 1);
+}
+
+/* ===== Reproducción ===== */
+/* Sonido: en directo si el móvil puede; si no, mezclado de antemano en otro hilo mientras se ve la portada (mezcla.js).
+   Se decide midiendo cuánto tarda en calcular un segundo de música. Para probarlo a mano: ?sonido=hecho o ?sonido=directo */
+const SOUND = (/[?&]sonido=(hecho|directo)/.exec(location.search) || [])[1]; let lite = SOUND === 'hecho', judged = null, worker = null, ready = null, bank = [], waiting = null, film = null;
+function judge() {
+  return judged = judged || (async () => {
+    if (SOUND) return; if (lvl > 0) { lite = true; return; }
+    try {
+      const o = new OfflineAudioContext(2, 44100, 44100), s = makeSynth(o, BEAT); ['cadd9', 'f'].forEach(id => s.play({ k: 'pad', id, v: .8, d: 2 }, 0)); s.warm([72, 76, 79, 84]); for (let i = 0; i < 8; i++) s.box(i * .11, [72, 76, 79, 84][i % 4], .6, i % 6);
+      const t = performance.now(); await o.startRendering(); lite = performance.now() - t > 330;
+    } catch (e) { lite = false; }
+  })().then(() => { if (lite) prepare(); });
+}
+function prepare() {                                   // compone la próxima pieza y la manda a mezclar
+  if (ready || prepare.busy) return; prepare.busy = true; const next = compose(newSeed());
+  const fail = () => { lite = false; prepare.busy = false; if (waiting) { const w = waiting; waiting = null; w(); } };
+  try {
+    if (!worker) {
+      worker = new Worker('mezcla.js'); worker.onerror = fail;
+      worker.onmessage = e => { const m = e.data; if (m.what === 'piece') { ready = { piece: prepare.next, m }; prepare.busy = false; if (waiting) { const w = waiting; waiting = null; w(); } } else if (syn && syn.add) syn.add(m); else bank.push(m); };
+      prepare.next = next; worker.postMessage({ piece: next, chords: Object.fromEntries(Object.entries(CH).map(([k, c]) => [k, c.f])) }); worker.postMessage({ notes: [...new Set([...PENTA, 60, 62, 64, 67, 69, 71, 96])], pads: Array.from({ length: 20 }, (_, i) => 50 + i).filter(n => [0, 2, 4, 5, 7, 9, 11].includes(n % 12)) });
+    } else { prepare.next = next; worker.postMessage({ piece: next, chords: Object.fromEntries(Object.entries(CH).map(([k, c]) => [k, c.f])) }); }
+  } catch (e) { fail(); }
+}
+let ctx = null, syn = null, piece = null, t0 = 0, ei = 0, si = 0, queue = [], sayT = 0, ended = false, asked = false;
+function say(s) { const e = $('say'); clearTimeout(sayT); e.classList.add('off'); sayT = setTimeout(() => { e.textContent = s; if (s) e.classList.remove('off'); }, 700); }
+function start() {
+  if (!ctx) {
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) { $('title').textContent = 'Este navegador no puede sintetizar sonido'; return; }
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { }
+    try { ctx = new AC({ latencyHint: lvl || lite ? 'playback' : 'balanced' }); } catch (e) { ctx = new AC(); }
+  }
+  ctx.resume().catch(() => { }); if (state === 'wait') return; const was = state; state = 'wait'; $('go').textContent = 'Preparando…';
+  judge().then(() => { if (lite && !ready) { waiting = () => begin(was); prepare(); } else begin(was); });
+}
+function begin() {
+  if (!syn || lite !== !!syn.add) { syn = lite ? makeLite(ctx) : makeSynth(ctx, BEAT); if (lite) { bank.forEach(syn.add); bank = []; } else syn.warm([60, 62, 64, 67, 69, 71, 74, 76, 79, 81, 83, 84, 86, 88]); }
+  if (film) { try { film.stop(); } catch (e) { } film = null; }
+  mode = 'film'; asked = peeked = false; $('fly').hidden = true; shape(0); piece = lite ? ready.piece : compose(newSeed()); ei = si = 0; queue = []; ended = false; t0 = ctx.currentTime + .7; state = 'playing'; if (lite) { film = syn.film(ready.m, t0); ready = null; }
+  $('title').hidden = $('by').hidden = true; $('say').hidden = $('sign').hidden = false; $('sign').textContent = '\u00a0'; $('sign').classList.add('off'); $('go').className = 'quiet'; $('go').textContent = 'Pausa'; schedule();
+}
+function schedule() {
+  if (state !== 'playing') return; const now = ctx.currentTime;
+  while (ei < piece.ev.length && piece.ev[ei].t + t0 < now + 1.1) { const e = piece.ev[ei++], t = Math.max(now, e.t + t0); if (!lite) syn.play(e, t, 'box'); if (e.k === 'str') { queue.push(Object.assign({}, e, { t })); (e.leg || []).forEach(([d, f]) => queue.push({ t: t + d, s: e.s, f, v: e.v * .6 })); } }
+}
+$('go').onclick = () => {
+  if (state === 'playing') { state = 'paused'; ctx.suspend(); $('go').textContent = 'Seguir'; } else if (state === 'paused') { state = 'playing'; ctx.resume(); $('go').textContent = 'Pausa'; } else start();
+};
+const SHAPE = { nieve: 0, alas: 1, arbol: 2, palabras: 3, final: 3 };
+let before = 0;
+function frame(now) {
+  requestAnimationFrame(frame);
+  if (ctx && piece) {
+    const a = ctx.currentTime - (ctx.outputLatency || 0), p = a - t0; queue = queue.filter(e => { if (e.t > a) return true; strike(e); return false; });
+    if (state === 'playing') {
+      while (si < piece.sections.length && piece.sections[si].t <= p) { const s = piece.sections[si++]; shape(SHAPE[s.name]); say(SAY[s.name]); }
+      if (!ended && p > piece.music - 1) { ended = true; say(SAY.fin); setTimeout(() => { $('sign').textContent = SAY.firma; $('sign').classList.remove('off'); }, 1800); }
+      if (!asked && p > piece.music + 3.2) { asked = true; invite(); if (lite) prepare(); }
+      if (p > piece.end) { state = 'ended'; $('go').textContent = MSG.mel ? 'Escuchar otra vez' : 'Escuchar otra'; }
+    }
+  }
+  const gap = now - before; before = now; if (lvl === 3 && (odd = !odd)) return;
+  const c0 = performance.now(); draw(now); gauge(gap, performance.now() - c0, now);
+}
+setInterval(schedule, 60);
+document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'playing') $('go').click(); else if (state === 'free') { if (document.hidden) ctx.suspend(); else { ctx.resume().catch(() => { }); barAt = ctx.currentTime + .3; } } });
+const ro = new ResizeObserver(resize); ro.observe($('stage')); resize();
+if (got) { $('title').textContent = document.title = MSG.title; $('by').hidden = false; } else if (got === false) { $('title').textContent = 'Este enlace no ha llegado entero'; $('by').textContent = 'Pide que te lo envíen otra vez.'; $('by').hidden = false; $('go').hidden = true; }
+addEventListener('hashchange', () => location.reload());
+if (document.fonts && document.fonts.load) document.fonts.load('700 100px Cinzel').then(letters, () => { });
+requestAnimationFrame(n => { lastF = n; frame(n); });
+window.tarjeta = { get lite() { return lite; }, get film() { return film; }, judge, prepare, get ready() { return ready; }, makeLite, get lvl() { return lvl; }, gauge, sections: () => piece.sections, time: () => ctx.currentTime - t0, find, bough, starAt, get mode() { return mode; }, skip() { t0 = ctx.currentTime - piece.music - 1.5; ei = piece.ev.length; }, compose, makeSynth, BEAT, shape, say, SAY, now(n) { shape(n); e0 = 1.5; } };
+}
+</script></body></html>
