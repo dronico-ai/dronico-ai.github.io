@@ -22,22 +22,33 @@ h1{font-size:clamp(24px,6vw,34px);line-height:1.05;margin:0;font-weight:700}
 </head><body><main>
 <h1>Party Time</h1>
 <style>
-#dial{position:relative;width:min(100%,400px,39vh);aspect-ratio:1}
+#dial{position:relative;width:min(100%,400px,32vh);container-type:inline-size;aspect-ratio:1}
 #dial svg{display:block;width:100%;height:100%}
 #dial div{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--dig,var(--ink))}
-#num{font-size:clamp(68px,min(24vw,15vh),124px);font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+.play #num{font-size:46cqw}.play #num.long{font-size:36cqw}
+#num{font-size:37cqw;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
 #msg{font-size:16px}
 .ring #dial{animation:shake .12s linear infinite alternate}
 @keyframes shake{from{transform:rotate(-2.5deg)}to{transform:rotate(2.5deg)}}
+/* Al jugar: solo el reloj, la X y «Otro tiempo». */
+body{overflow-x:clip}
+#close,#skip{display:none}
+.play main{max-width:none;gap:clamp(14px,3vh,32px);padding:12px}
+.play :is(h1,#range,#warn,#go,#opts,#by,#scr:not(.bad)){display:none}
+.play #skip{display:block}
+.play #dial{width:min(100%,100vh - 118px);width:min(100%,100dvh - 118px)}
+.play #msg{font-size:clamp(17px,5.5cqw,30px)}
+.play #close{display:grid;place-items:center;position:fixed;z-index:2;top:calc(12px + env(safe-area-inset-top,0px));right:12px;width:44px;height:44px;min-height:0;padding:0;border:2px solid;border-radius:50%;background:none;color:var(--ink)}
+#close svg{width:18px;height:18px}
 </style>
+<button id="close" aria-label="Cerrar y volver a los ajustes"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M3 3l12 12M15 3L3 15" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
 <div id="dial"><svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="99" fill="var(--face)"/><g id="ticks" stroke-width="5" stroke-linecap="round"></g></svg>
 <div><span id="num" role="timer">–</span><span id="msg" aria-live="polite">Pulsa Empezar</span></div></div>
 <style>
 .row{display:flex;gap:12px;width:100%;max-width:400px}
 button{flex:1;min-height:58px;border-radius:29px;border:3px solid var(--btn);background:var(--btn);color:var(--bt);font:inherit;font-weight:700;font-size:18px;line-height:1.1;padding:8px 14px;cursor:pointer;touch-action:manipulation}
 #skip{background:transparent;color:var(--ink)}
-.ring button{border-color:#2a0805;background:#2a0805;color:#fff6ea}
-.ring #skip{background:transparent;color:#2a0805}
+.ring #skip{border-color:#2a0805}
 label{display:flex;align-items:center;gap:12px;min-height:44px;cursor:pointer}
 input{width:24px;height:24px;margin:0;accent-color:var(--btn)}
 :focus-visible{outline:3px solid currentColor;outline-offset:4px}
@@ -55,7 +66,7 @@ input{width:24px;height:24px;margin:0;accent-color:var(--btn)}
 <p id="warn"><b>¿Eres fotosensible?</b> La alarma hace parpadear la pantalla. Marca «Sin parpadeo» para evitarlo.</p>
 <div class="row"><button id="go">Empezar</button><button id="skip">Otro tiempo</button></div>
 <div id="opts"><label><input type="checkbox" id="hide">Ocultar segundos</label><label><input type="checkbox" id="calm">Sin parpadeo</label></div>
-<style>#warn{margin:0;max-width:400px;font-size:15px;line-height:1.35}#warn.off{visibility:hidden}
+<style>#warn{margin:0;max-width:400px;font-size:15px;line-height:1.35}
 #opts{display:flex;flex-wrap:wrap;justify-content:center;gap:0 20px}#opts label{gap:8px;font-size:16px}.still #dial{animation:none}
 #by{display:flex;flex-wrap:wrap;justify-content:center;gap:0 14px;margin:0;font-size:13px;line-height:1.4}#by a{color:inherit;text-underline-offset:2px}
 #scr{margin:0;font-size:14px}#vid{position:fixed;left:0;bottom:0;width:2px;height:2px;opacity:.01;pointer-events:none}</style>
@@ -108,6 +119,7 @@ async function awake(on){
   if(!want){try{await lock?.release()}catch{}lock=null;return}
   if(lock&&!lock.released){await playing;if(want)vid.pause();say('Pantalla encendida: activado');return}
   const ok=await playing;
+  $('scr').classList.toggle('bad',!ok);
   if(want)say(ok?'Pantalla encendida: activado con vídeo de apoyo':'La pantalla podría apagarse en este dispositivo');
 }
 function newRound(){hush();round++;left=pick();end=Date.now()+left;state='run'}
@@ -119,13 +131,13 @@ function draw(){
   const beat=Math.floor((Date.now()-(end-ALARM))/BEEP);
   document.body.classList.toggle('inv',r&&(still||beat%2===0));
   document.body.classList.toggle('still',still);
-  $('warn').classList.toggle('off',state==='run'||r);
+  document.body.classList.toggle('play',state!=='idle');
   $('num').textContent=state==='idle'?'–':r?'0':h?'?':s;
-  const m=r?'¡Tiempo!':state==='idle'?'Pulsa Empezar':state==='pause'?'En pausa':'Ronda '+round;
+  $('num').classList.toggle('long',$('num').textContent.length>2);
+  const m=r?'¡Tiempo!':state==='idle'?'Pulsa Empezar':'Ronda '+round;
   if($('msg').textContent!==m)$('msg').textContent=m;
   const n=r?0:h||state==='idle'?60:Math.ceil(s*60/Math.max(60,total));
   ticks.forEach((t,i)=>t.setAttribute('stroke',i<n?'var(--on)':'var(--off)'));
-  $('go').textContent=state==='idle'?'Empezar':state==='pause'?'Seguir':'Pausar';
 }
 function flash(){if(state==='ring'){draw();requestAnimationFrame(flash)}}
 function step(){
@@ -134,15 +146,10 @@ function step(){
   else if(state==='ring'&&now>=end)newRound();
   draw();
 }
-$('go').onclick=()=>{audio();
-  if(state==='idle')newRound();
-  else if(state==='pause'){end=Date.now()+left;state='run'}
-  else if(state==='ring'){newRound();state='pause'}
-  else{left=Math.max(1,end-Date.now());state='pause'}
-  awake(state==='run');draw()};
-$('skip').onclick=()=>{audio();const p=state==='pause';
-  if(state==='run'||p)round--;
-  newRound();if(p)state='pause';awake(!p);draw()};
+$('go').onclick=()=>{audio();round=0;newRound();awake(true);draw();scrollTo(0,0)};
+$('skip').onclick=()=>{audio();if(state==='run')round--;newRound();draw()};
+$('close').onclick=()=>{hush();state='idle';awake(false);draw();scrollTo(0,0)};
+addEventListener('keydown',e=>{if(e.key==='Escape'&&state!=='idle')$('close').click()});
 for(const k of['hide','calm'])$(k).onchange=()=>{try{localStorage.setItem(k,$(k).checked?'1':'0')}catch{}draw()};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(state==='run'||state==='ring'))awake(true)});
 setInterval(step,100);draw();
