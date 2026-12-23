@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <!-- Required Notice: Copyright (c) 2026 Alejandro (dronico-ai, https://github.com/dronico-ai)
      Licencia PolyForm Noncommercial 1.0.0: https://polyformproject.org/licenses/noncommercial/1.0.0
-     Libre para usos no comerciales, conservando este aviso. Código escrito con Claude, de Anthropic. -->
+     Libre para usos no comerciales, conservando este aviso.
+     Idea y diseño: Alejandro (dronico-ai). Código escrito con Claude, de Anthropic. -->
 <html lang="es"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Party Time</title>
@@ -34,9 +35,13 @@ h1{font-size:clamp(24px,6vw,34px);line-height:1.05;margin:0;font-weight:700}
 body{overflow-x:clip}
 #close,#skip{display:none}
 .play main{max-width:none;gap:clamp(14px,3vh,32px);padding:12px}
-.play :is(h1,#range,#warn,#go,#opts,#by,#scr:not(.bad)){display:none}
+.play :is(h1,#range,#warn,#go,#opts label+label,#by,#scr:not(.bad)){display:none}
 .play #skip{display:block}
-.play #dial{width:min(100%,100vh - 118px);width:min(100%,100dvh - 118px)}
+.play #dial{width:min(100%,100vh - 176px);width:min(100%,100dvh - 176px)}
+@media(orientation:landscape) and (max-height:520px){
+.play main{display:grid;grid-template-columns:auto 230px;align-content:center;justify-content:center;gap:12px 36px}
+.play #dial{grid-row:1/3;width:calc(100vh - 24px);width:calc(100dvh - 24px)}
+.play .row{align-self:end}.play #opts{align-self:start}.play #scr{grid-column:1/3}}
 .play #msg{font-size:clamp(17px,5.5cqw,30px)}
 .play #close{display:grid;place-items:center;position:fixed;z-index:2;top:calc(12px + env(safe-area-inset-top,0px));right:12px;width:44px;height:44px;min-height:0;padding:0;border:2px solid;border-radius:50%;background:none;color:var(--ink)}
 #close svg{width:18px;height:18px}
