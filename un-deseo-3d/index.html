@@ -35,7 +35,7 @@ main{position:relative;height:100vh;height:100svh;overflow:hidden}
 .foot{pointer-events:none;position:absolute;left:0;right:0;bottom:0;padding:0 20px 22px;display:flex;flex-direction:column;align-items:center;gap:16px;text-align:center}
 h1{margin:0;font:700 clamp(32px,8.5vw,50px)/1.08 Cinzel,Georgia,serif;text-wrap:balance}
 #say{margin:0;min-height:2.6em;max-width:24em;font:500 clamp(19px,5vw,25px)/1.3 Cinzel,Georgia,serif;text-wrap:balance;transition:opacity .7s}
-#say.off,#sign.off{opacity:0}
+#say.off,#sign.off{opacity:0}#say.note,#sign.note{font:700 clamp(14px,3.9vw,18px)/1.4 Cinzel,Georgia,serif;color:var(--gold);text-shadow:0 0 6px #0b1a16,0 0 12px #0b1a16}#say.note{white-space:pre;max-width:none}#sign.note{margin-top:-8px}
 #sign{margin:0;font:700 clamp(21px,5.6vw,28px)/1.2 Cinzel,Georgia,serif;color:var(--gold);transition:opacity 1.6s}
 #go{pointer-events:auto;min-height:52px;padding:0 30px;border:0;border-radius:26px;background:var(--cream);color:#1d2a1c;font-weight:700;font-size:18px;cursor:pointer;-webkit-tap-highlight-color:transparent}
 #go.quiet{background:transparent;color:var(--soft);border:1px solid var(--line);min-height:44px;font-size:15px;padding:0 22px}
@@ -325,6 +325,27 @@ setInterval(backing, 90);
 /* Con el dedo se gira la escena. En el árbol final, además, suenan las ramas que se tocan o se cruzan */
 cv.addEventListener('pointerdown', e => { held = { id: e.pointerId, x: e.clientX, y: e.clientY }; spin = 0; near2.k = -1; try { cv.setPointerCapture(e.pointerId); } catch (x) { } touch(e, true); });
 cv.addEventListener('pointermove', e => { if (!held || held.id !== e.pointerId) return; const dx = (e.clientX - held.x) / W * 3.2; hand += dx; spin = spin * .6 + dx * .4; if (mode === 'film' || mode === 'invite') tiltH = Math.max(-.4, Math.min(1, tiltH + (e.clientY - held.y) / H * 2)); held.x = e.clientX; held.y = e.clientY; touch(e, false); });
+/* Un secreto, como la combinación de una caja fuerte: tres giros a la izquierda, dos a la derecha y uno más a la izquierda.
+   Cada pasada de lado a lado cuenta como un giro, en cuanto avanza lo suficiente: vale un gesto corto, y también ir y volver
+   sin levantar el dedo. Sirve igual en espejo, y desde el tercer acierto la estrella responde bajito. Solo en el árbol final */
+const CODES = ['IIIDDI', 'DDDIID'], NOTE = 'Imagen y música\n© 2026 Alejandro (dronico-ai)\nUso no comercial\n«Noche de paz»: F. X. Gruber, 1818'; let turns = '', turnAt = 0, turning = null, secretT = 0;
+cv.addEventListener('pointerdown', e => { if (!turning) turning = { id: e.pointerId, x: e.clientX, y: e.clientY, dir: 0 }; });
+cv.addEventListener('pointermove', e => {
+  const q = turning; if (!q || q.id !== e.pointerId || mode !== 'free' && mode !== 'tour') return; const dx = e.clientX - q.x;
+  if (q.dir && dx * q.dir > 0) { q.x = e.clientX; q.y = e.clientY; return; }            // sigue en el mismo sentido: es el mismo giro
+  if (Math.abs(dx) < Math.max(30, Math.min(48, W * .1)) || Math.abs(dx) < Math.abs(e.clientY - q.y) * .8) return;
+  q.dir = dx < 0 ? -1 : 1; q.x = e.clientX; q.y = e.clientY; turn(dx < 0 ? 'I' : 'D');
+});
+for (const n of ['pointerup', 'pointercancel']) cv.addEventListener(n, e => { if (turning && turning.id === e.pointerId) turning = null; });
+function turn(c) {
+  const now = performance.now(); if (now - turnAt > 9000) turns = ''; turnAt = now; turns = (turns + c).slice(-6); let n = 6; while (n && !CODES.some(k => turns.endsWith(k.slice(0, n)))) n--;
+  if (n === 6) { turns = ''; const go = () => { if (mode === 'free') secret(); else if (mode === 'tour') setTimeout(go, 200); }; go(); }
+  else if (n > 2) { syn.box(ctx.currentTime + .01, [79, 84, 88][n - 3], .3, 2); pulse[0] = { th: 0, w: 0, l: .5 + n * .1 }; }
+}
+function secret() {
+  clearTimeout(secretT); idle = 0; used = 9; star(1); gust = 7; [84, 91, 96, 100].forEach((n, i) => syn.box(ctx.currentTime + .5 + i * .16, n, .4, i)); say(NOTE); $('sign').textContent = 'Hecho con Claude'; $('sign').classList.add('note'); $('sign').classList.remove('off');
+  secretT = setTimeout(() => { if (mode === 'free') { say(''); $('sign').classList.add('off'); } }, 9000);
+}
 for (const n of ['pointerup', 'pointercancel']) cv.addEventListener(n, () => { held = null; spin = Math.max(-.08, Math.min(.08, spin)); });
 addEventListener('keydown', e => { const n = +e.key; if (n >= 1 && n <= 6 && !e.repeat && mode === 'free') { idle = 0; if (n === 6) star(.9); else ring(6 - n, Math.random() * TAU, .9); } });
 
@@ -373,7 +394,7 @@ function prepare() {                                   // compone la próxima pi
   } catch (e) { fail(); }
 }
 let ctx = null, syn = null, piece = null, t0 = 0, ei = 0, si = 0, queue = [], sayT = 0, ended = false, asked = false;
-function say(s) { const e = $('say'); clearTimeout(sayT); e.classList.add('off'); sayT = setTimeout(() => { e.textContent = s; if (s) e.classList.remove('off'); }, 700); }
+function say(s) { const e = $('say'); clearTimeout(sayT); e.classList.add('off'); sayT = setTimeout(() => { e.textContent = s; e.classList.toggle('note', s === NOTE); if (s) e.classList.remove('off'); }, 700); }
 function start() {
   if (!ctx) {
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) { $('title').textContent = 'Este navegador no puede sintetizar sonido'; return; }
@@ -387,7 +408,7 @@ function begin() {
   if (!syn || lite !== !!syn.add) { syn = lite ? makeLite(ctx) : makeSynth(ctx, BEAT); if (lite) { bank.forEach(syn.add); bank = []; } else syn.warm([60, 62, 64, 67, 69, 71, 74, 76, 79, 81, 83, 84, 86, 88]); }
   if (film) { try { film.stop(); } catch (e) { } film = null; }
   mode = 'film'; asked = peeked = false; $('fly').hidden = true; hand = ((hand + Math.PI) % TAU + TAU) % TAU - Math.PI; shape(0); piece = lite ? ready.piece : compose(Math.random() * 2 ** 31 | 0); ei = si = 0; queue = []; ended = false; t0 = ctx.currentTime + .7; state = 'playing'; if (lite) { film = syn.film(ready.m, t0); ready = null; }
-  $('title').hidden = true; $('say').hidden = $('sign').hidden = false; $('sign').textContent = '\u00a0'; $('sign').classList.add('off'); $('go').className = 'quiet'; $('go').textContent = 'Pausa'; schedule();
+  $('title').hidden = true; $('say').hidden = $('sign').hidden = false; $('sign').textContent = '\u00a0'; $('sign').classList.remove('note'); $('sign').classList.add('off'); $('go').className = 'quiet'; $('go').textContent = 'Pausa'; schedule();
 }
 function schedule() {
   if (state !== 'playing') return; const now = ctx.currentTime;
@@ -417,6 +438,6 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && sta
 const ro = new ResizeObserver(resize); ro.observe($('stage')); resize();
 if (document.fonts && document.fonts.load) document.fonts.load('700 100px Cinzel').then(letters, () => { });
 requestAnimationFrame(n => { lastF = n; frame(n); });
-window.tarjeta = { get lite() { return lite; }, get film() { return film; }, judge, prepare, get ready() { return ready; }, makeLite, get lvl() { return lvl; }, gauge, sections: () => piece.sections, time: () => ctx.currentTime - t0, draw, invite, find, project, ringR, ringY, get mode() { return mode; }, peekAt(u) { t0 = ctx.currentTime - piece.sections[2].t - PEEK.from - PEEK.dur * u; ei = piece.ev.length; si = 3; shape(2); }, skip() { t0 = ctx.currentTime - piece.music - 1.5; ei = piece.ev.length; }, compose, makeSynth, BEAT, shape, say, SAY, now(n) { shape(n); e0 = 1.5; } };
+window.tarjeta = { get lite() { return lite; }, get film() { return film; }, judge, prepare, get ready() { return ready; }, makeLite, get lvl() { return lvl; }, gauge, sections: () => piece.sections, time: () => ctx.currentTime - t0, draw, invite, secret, find, project, ringR, ringY, get mode() { return mode; }, peekAt(u) { t0 = ctx.currentTime - piece.sections[2].t - PEEK.from - PEEK.dur * u; ei = piece.ev.length; si = 3; shape(2); }, skip() { t0 = ctx.currentTime - piece.music - 1.5; ei = piece.ev.length; }, compose, makeSynth, BEAT, shape, say, SAY, now(n) { shape(n); e0 = 1.5; } };
 }
 </script></body></html>
