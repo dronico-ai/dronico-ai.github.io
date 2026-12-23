@@ -98,22 +98,14 @@ function compose(seed) {
   }
   let idx = 2;
   const RHY = [[0, 2, 3, 4, 6], [0, 3, 4, 5, 6, 10], [2, 3, 4, 6, 8, 9], [0, 1, 2, 4, 6, 9]];  // corcheas en dos compases
-  // Paso siguiente de la melodía. Si llega al borde de su zona da la vuelta en vez de quedarse clavada en la última nota,
-  // si la frase empieza sin sitio por delante toma impulso con un salto, y no repite una nota tres veces seguidas
-  let runs = 0, way = 1;
-  function step(lo, hi, dir, first, strong, pcs) {
-    const was = idx, mv = pick([1, 1, 2, -1, 1]); if (first) { way = dir; const room = way > 0 ? hi - idx : idx - lo; if (room < 3) idx = Math.max(lo, Math.min(hi, idx - way * (4 - room))); else idx = Math.max(lo, Math.min(hi, idx + mv * way)); }
-    else { if (idx + mv * way < lo || idx + mv * way > hi) way = -way; idx = Math.max(lo, Math.min(hi, idx + mv * way)); }
-    if (strong || idx === was) { let best = idx, d = 99; for (let j = lo; j <= hi; j++) { const c = Math.abs(j - idx) + (j === was ? (runs > 0 ? 9 : 1.2) : 0); if ((!strong || pcs.has((62 + MEL[j]) % 12)) && c < d) { d = c; best = j; } } idx = best; }
-    runs = idx === was ? runs + 1 : 0;
-  }
   function sing(t, ids, lo, hi, v) {
     let rhy = pick(RHY);
     for (let b = 0; b + 1 < ids.length; b += 2) {
       if (b % 4 === 0) rhy = pick(RHY);
       rhy.forEach((p, i) => {
         const pcs = new Set(notesOf(CH[ids[b + (p >= 6 ? 1 : 0)]]).filter(n => n !== X).map(n => n % 12)), last = i === rhy.length - 1, strong = p % 6 === 0 || last;
-        step(lo, hi, b % 4 === 0 ? 1 : -1, i === 0, strong, pcs);
+        idx = Math.max(lo, Math.min(hi, idx + pick(b % 4 === 0 ? [1, 1, 2, -1, 1] : [-1, -1, -2, 1, -1])));
+        if (strong) { let best = idx, d = 99; for (let j = lo; j <= hi; j++) if (pcs.has((62 + MEL[j]) % 12) && Math.abs(j - idx) < d) { d = Math.abs(j - idx); best = j; } idx = best; }
         note(t + b * BAR + p * E8, MEL[idx], v * (strong ? 1 : .78), last);
       });
     }
