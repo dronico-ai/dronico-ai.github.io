@@ -14,6 +14,7 @@
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:500 17px/1.4 Lexend,system-ui,sans-serif}
 body.ring{--bg:#e8472f;--ink:#2a0805;--face:#fff6ea;--dig:#2a0805;--off:#ecd5c1;color:var(--ink)}
+body.rest{--bg:#2a0805;--ink:#fff6ea;--face:#b5301c;--dig:#fff6ea;--on:#fff6ea;--off:#7d2013;--btn:#fff6ea;--bt:#2a0805;color:var(--ink)}
 body.ring.inv{--bg:#fff6ea;--face:#e8472f;--dig:#fff6ea;--off:#fff6ea}
 main{min-height:100%;max-width:560px;margin:auto;padding:20px 16px 24px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:15px;text-align:center}
 h1{font-size:clamp(24px,6vw,34px);line-height:1.05;margin:0;font-weight:700}
@@ -23,19 +24,19 @@ h1{font-size:clamp(24px,6vw,34px);line-height:1.05;margin:0;font-weight:700}
 </head><body><main>
 <h1>Party Time</h1>
 <style>
-#dial{position:relative;width:min(100%,400px,32vh);container-type:inline-size;aspect-ratio:1}
+#dial{position:relative;width:min(100%,400px,25vh);container-type:inline-size;aspect-ratio:1}
 #dial svg{display:block;width:100%;height:100%}
 #dial div{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--dig,var(--ink))}
 .play #num{font-size:46cqw}.play #num.long{font-size:36cqw}
 #num{font-size:37cqw;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
-#msg{font-size:16px}
+#msg{font-size:clamp(13px,7.2cqw,17px)}
 .ring #dial{animation:shake .12s linear infinite alternate}
 @keyframes shake{from{transform:rotate(-2.5deg)}to{transform:rotate(2.5deg)}}
 /* Al jugar: solo el reloj, la X y «Otro tiempo». */
 body{overflow-x:clip}
 #close,#skip{display:none}
 .play main{max-width:none;gap:clamp(14px,3vh,32px);padding:12px}
-.play :is(h1,#range,#warn,#go,#opts label+label,#by,#scr:not(.bad)){display:none}
+.play :is(h1,#range,#pause,#warn,#go,#opts label+label,#by,#scr:not(.bad)){display:none}
 .play #skip{display:block}
 .play #dial{width:min(100%,100vh - 176px);width:min(100%,100dvh - 176px)}
 @media(orientation:landscape) and (max-height:520px){
@@ -62,12 +63,15 @@ input{width:24px;height:24px;margin:0;accent-color:var(--btn)}
 #range{display:flex;gap:16px;width:100%;max-width:400px}
 #range>div{flex:1;font-size:15px}
 #range label{display:block;min-height:0;margin-bottom:4px}
-#range span{display:flex;align-items:center;border:3px solid var(--ink);border-radius:26px;height:50px}
-#range button{flex:0 0 44px;min-height:44px;height:44px;padding:0;border:0;background:none;color:var(--ink);font-size:26px;line-height:1}
-#range input{flex:1;width:100%;height:44px;border:0;background:none;color:var(--ink);font:inherit;font-weight:700;font-size:20px;text-align:center;appearance:textfield;-moz-appearance:textfield}
-#range input::-webkit-inner-spin-button{appearance:none;margin:0}
+:is(#range,#pause) span{display:flex;align-items:center;border:3px solid var(--ink);border-radius:26px;height:50px}
+:is(#range,#pause) button{flex:0 0 44px;min-height:44px;height:44px;padding:0;border:0;background:none;color:var(--ink);font-size:26px;line-height:1}
+:is(#range,#pause) input{flex:1;width:100%;height:44px;border:0;background:none;color:var(--ink);font:inherit;font-weight:700;font-size:20px;text-align:center;appearance:textfield;-moz-appearance:textfield}
+:is(#range,#pause) input::-webkit-inner-spin-button{appearance:none;margin:0}
+#pause{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;max-width:400px;font-size:15px;text-align:left}
+#pause label{min-height:0;line-height:1.25}#pause span{flex:0 0 calc(50% - 8px)}
 </style>
 <div id="range"><div><label for="min">Mínimo (segundos)</label><span><button data-k="min" data-d="-5" aria-label="Bajar el mínimo">−</button><input id="min" type="number" inputmode="numeric" min="5" max="300" value="30"><button data-k="min" data-d="5" aria-label="Subir el mínimo">+</button></span></div><div><label for="max">Máximo (segundos)</label><span><button data-k="max" data-d="-5" aria-label="Bajar el máximo">−</button><input id="max" type="number" inputmode="numeric" min="5" max="300" value="60"><button data-k="max" data-d="5" aria-label="Subir el máximo">+</button></span></div></div>
+<div id="pause"><label for="rest">Descanso entre rondas (segundos)</label><span><button data-k="rest" data-d="-5" aria-label="Bajar el descanso">−</button><input id="rest" type="number" inputmode="numeric" min="0" max="30" value="10"><button data-k="rest" data-d="5" aria-label="Subir el descanso">+</button></span></div>
 <p id="warn"><b>¿Eres fotosensible?</b> La alarma hace parpadear la pantalla. Marca «Sin parpadeo» para evitarlo.</p>
 <div class="row"><button id="go">Empezar</button><button id="skip">Otro tiempo</button></div>
 <div id="opts"><label><input type="checkbox" id="hide">Ocultar segundos</label><label><input type="checkbox" id="calm">Sin parpadeo</label></div>
@@ -86,16 +90,24 @@ $('ticks').innerHTML=Array.from({length:60},(_,i)=>`<line x1="100" y1="9" x2="10
 const ticks=[...$('ticks').children];
 for(const k of['hide','calm'])try{$(k).checked=localStorage.getItem(k)==='1'}catch{}
 // Rango de cada ronda. Si uno cruza al otro, lo empuja.
-const R={min:30,max:60};
+const R={min:30,max:60,rest:10};
+// Descanso: 0 lo quita; si hay, al menos 3 s para que quepan los pitidos.
+function setRest(v,save=true){
+  v=Math.round(v);if(!Number.isFinite(v))v=R.rest;
+  R.rest=v<=0?0:Math.min(30,Math.max(3,v));$('rest').value=R.rest;
+  if(save)try{localStorage.setItem('party-rest',R.rest)}catch{}
+}
 function setR(k,v,save=true){
+  if(k==='rest')return setRest(v,save);
   v=Math.round(v);if(!Number.isFinite(v)||!v)v=R[k];
   R[k]=Math.min(HIGH,Math.max(LOW,v));
   if(R.min>R.max)R[k==='min'?'max':'min']=R[k];
   for(const i of['min','max']){$(i).value=R[i];if(save)try{localStorage.setItem('party-'+i,R[i])}catch{}}
 }
+try{const c=localStorage.getItem('party-rest');if(c!==null&&c!=='')setRest(+c,false)}catch{}
 try{const a=+localStorage.getItem('party-min'),b=+localStorage.getItem('party-max');if(a&&b){setR('min',a,false);setR('max',b,false)}}catch{}
-for(const k of['min','max']){$(k).onchange=()=>setR(k,+$(k).value);$(k).onfocus=()=>$(k).select();$(k).onkeydown=e=>{if(e.key==='Enter')$(k).blur()}}
-document.querySelectorAll('#range button').forEach(b=>b.onclick=()=>{const{k,d}=b.dataset;setR(k,d>0?Math.floor(R[k]/5)*5+5:Math.ceil(R[k]/5)*5-5)});
+for(const k of['min','max','rest']){$(k).onchange=()=>setR(k,$(k).value===''?NaN:+$(k).value);$(k).onfocus=()=>$(k).select();$(k).onkeydown=e=>{if(e.key==='Enter')$(k).blur()}}
+document.querySelectorAll('#range button,#pause button').forEach(b=>b.onclick=()=>{const{k,d}=b.dataset;setR(k,d>0?Math.floor(R[k]/5)*5+5:Math.ceil(R[k]/5)*5-5)});
 const pick=()=>(total=R.min+Math.floor(Math.random()*(R.max-R.min+1)))*1000;
 
 function audio(){
@@ -127,9 +139,24 @@ async function awake(on){
   $('scr').classList.toggle('bad',!ok);
   if(want)say(ok?'Pantalla encendida: activado con vídeo de apoyo':'La pantalla podría apagarse en este dispositivo');
 }
-function newRound(){hush();round++;left=pick();end=Date.now()+left;state='run'}
+// Aviso de salida: pip (faltan 2 s), pip (falta 1 s), piiip (empieza la ronda).
+let marks=[];
+function pip(long,delay=0){
+  if(!ac)return;ac.resume()?.catch(()=>{});
+  const t=ac.currentTime+Math.max(0,delay)/1000,d=long?.8:.16,o=ac.createOscillator(),g=ac.createGain();
+  o.type='triangle';o.frequency.value=long?1397:1047;
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.8,t+.01);
+  g.gain.setValueAtTime(.8,t+d-.04);g.gain.linearRampToValueAtTime(0,t+d);
+  o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d+.01);nodes.push(o);
+}
+function startRest(){
+  if(!R.rest)return newRound();
+  hush();total=R.rest;left=total*1000;end=Date.now()+left;marks=[2000,1000,0];state='rest';kick();
+}
+function newRound(quiet=true){if(quiet)hush();round++;left=pick();end=Date.now()+left;state='run'}
 function draw(){
-  const s=Math.ceil(left/1000),h=$('hide').checked,r=state==='ring';
+  const s=Math.ceil(left/1000),r=state==='ring',p=state==='rest',h=$('hide').checked&&!p;
+  document.body.classList.toggle('rest',p);
   document.body.classList.toggle('ring',r);
   // Un cambio de color por pitido (250 ms): 2 destellos por segundo, bajo el límite de 3.
   const still=calm.matches||$('calm').checked;
@@ -139,20 +166,27 @@ function draw(){
   document.body.classList.toggle('play',state!=='idle');
   $('num').textContent=state==='idle'?'–':r?'0':h?'?':s;
   $('num').classList.toggle('long',$('num').textContent.length>2);
-  const m=r?'¡Tiempo!':state==='idle'?'Pulsa Empezar':'Ronda '+round;
+  const m=r?'¡Tiempo!':state==='idle'?'Pulsa Empezar':p?(round?'Descanso':'Prepárate'):'Ronda '+round;
+  const b=p?'Empezar ya':'Otro tiempo';if($('skip').textContent!==b)$('skip').textContent=b;
   if($('msg').textContent!==m)$('msg').textContent=m;
-  const n=r?0:h||state==='idle'?60:Math.ceil(s*60/Math.max(60,total));
+  const n=r?0:h||state==='idle'?60:Math.ceil(s*60/(p?total:Math.max(60,total)));
   ticks.forEach((t,i)=>t.setAttribute('stroke',i<n?'var(--on)':'var(--off)'));
 }
-function flash(){if(state==='ring'){draw();requestAnimationFrame(flash)}}
+let raf=0;
+function kick(){raf||=requestAnimationFrame(()=>{raf=0;if(state==='ring'||state==='rest'){step();kick()}})}
 function step(){
   const now=Date.now();
-  if(state==='run'){left=Math.max(0,end-now);if(!left){state='ring';end=now+ALARM;sound();requestAnimationFrame(flash)}}
-  else if(state==='ring'&&now>=end)newRound();
+  if(state==='run'){left=Math.max(0,end-now);if(!left){state='ring';end=now+ALARM;sound();kick()}}
+  else if(state==='ring'){if(now>=end)startRest()}
+  else if(state==='rest'){
+    left=Math.max(0,end-now);
+    while(marks.length&&left-marks[0]<=200){const m=marks.shift();if(m===0||left>=m-300)pip(m===0,left-m)}
+    if(!left)newRound(false);
+  }
   draw();
 }
-$('go').onclick=()=>{audio();round=0;newRound();awake(true);draw();scrollTo(0,0)};
-$('skip').onclick=()=>{audio();if(state==='run')round--;newRound();draw()};
+$('go').onclick=()=>{audio();round=0;startRest();awake(true);draw();scrollTo(0,0)};
+$('skip').onclick=()=>{audio();const p=state==='rest';if(state==='run')round--;newRound();if(p)pip(true);draw()};
 $('close').onclick=()=>{hush();state='idle';awake(false);draw();scrollTo(0,0)};
 addEventListener('keydown',e=>{if(e.key==='Escape'&&state!=='idle')$('close').click()});
 for(const k of['hide','calm'])$(k).onchange=()=>{try{localStorage.setItem(k,$(k).checked?'1':'0')}catch{}draw()};
