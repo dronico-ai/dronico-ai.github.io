@@ -10,4 +10,4 @@ The pages are built with [motor](motor/README.md), an engine that turns a text s
 
 ## License
 
-The engine in [`motor/`](motor/) (except `motor/shows/`) is available under the [PolyForm Noncommercial License 1.0.0](motor/LICENSE.md): free for noncommercial use, keeping the notice. Copyright © 2026 Alejandro (dronico-ai); code written with Claude. Scripts, texts, recordings, images and presentations are not covered and belong to their authors.
+The engine in [`motor/`](motor/) (except `motor/shows/`) is available under the [PolyForm Noncommercial License 1.0.0](motor/LICENSE.md): free for noncommercial use, keeping the notice. Copyright © 2026 Alejandro (dronico-ai); code written with Claude. The same license covers the code of the musical Christmas cards and their generator ([`un-deseo/`](un-deseo/), [`un-deseo-3d/`](un-deseo-3d/) and [`tarjeta/`](tarjeta/)). Scripts, texts, recordings, images and presentations are not covered and belong to their authors.

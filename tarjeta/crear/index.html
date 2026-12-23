@@ -1,4 +1,7 @@
 <!DOCTYPE html>
+<!-- Required Notice: Copyright (c) 2026 Alejandro (dronico-ai, https://github.com/dronico-ai)
+     Licencia PolyForm Noncommercial 1.0.0: https://polyformproject.org/licenses/noncommercial/1.0.0
+     Libre para usos no comerciales, conservando este aviso. Código escrito con Claude, de Anthropic. -->
 <html lang="es"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Escribe tu deseo</title>
@@ -81,7 +84,9 @@ input[type=text][aria-invalid=true]{border-color:var(--red)}
 </form>
 <section id="done" hidden aria-live="polite"><h2>Tu tarjeta está lista</h2><p id="tip">Diles que pongan sonido y que esperen hasta el final.</p>
 <input id="link" readonly aria-label="Enlace de tu tarjeta"><div class="go"><button class="btn main" type="button" id="copy">Copiar enlace</button><a class="btn" id="wa" target="_blank" rel="noopener">Enviar por WhatsApp</a></div></section>
+<p id="by"><span>© 2026 Alejandro (dronico-ai)</span><a href="https://polyformproject.org/licenses/noncommercial/1.0.0" target="_blank" rel="noopener">Uso no comercial</a><span>Hecho con Claude</span></p>
 </main>
+<style>#by{display:flex;flex-wrap:wrap;justify-content:center;gap:0 14px;margin:28px 0 0;font-size:13px;line-height:1.4;text-align:center;color:var(--soft)}#by a{color:inherit;text-underline-offset:2px}</style>
 <style>
 #show{position:fixed;inset:0;z-index:9;background:#081412;display:flex;flex-direction:column}
 #show header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 14px}#show header p{margin:0;font-size:15px;color:var(--soft)}
