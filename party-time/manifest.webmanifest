@@ -1,0 +1,17 @@
+{
+  "name": "Party Time",
+  "short_name": "Party Time",
+  "description": "Cuenta atrás al azar para jugar: nunca sabes cuándo va a sonar.",
+  "lang": "es",
+  "id": "/party-time/",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#e8472f",
+  "theme_color": "#e8472f",
+  "icons": [
+    {"src": "icono-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icono-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "icono-android-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
