@@ -338,6 +338,24 @@ function prepare() {                                   // compone la próxima pi
     } else { prepare.next = next; worker.postMessage({ piece: next, chords: Object.fromEntries(Object.entries(CH).map(([k, c]) => [k, c.f])) }); }
   } catch (e) { fail(); }
 }
+/* Shimmer (shimmer.js): coge la cola de la reverb y la devuelve una octava arriba. Va cargándose en silencio desde el principio
+   y se abre de golpe cuando las cuerdas se convierten en alas. El motor de la tarjeta no cambia. En móviles justos no se usa */
+let shim = null; const GLOW = .55;
+function spy(make) {                                 // la primera convolución que crea el motor es la reverb; el primer compresor, el limitador
+  const got = {}, c = ctx; for (const [k, m] of [['verb', 'createConvolver'], ['lim', 'createDynamicsCompressor']]) { const real = c[m]; c[m] = function () { const n = real.call(c); got[k] = got[k] || n; return n; }; }
+  const s = make(); delete c.createConvolver; delete c.createDynamicsCompressor; shim = { ...got, ctx: c, node: null, out: null }; if (lvl < 2) glow(shim); return s;
+}
+async function glow(q) {
+  try {
+    const w = q.ctx.audioWorklet, add = u => w.addModule(u);
+    try { await add('shimmer.js'); } catch (e) { const code = await (await fetch('shimmer.js')).text(); try { await add(URL.createObjectURL(new Blob([code], { type: 'text/javascript' }))); } catch (e) { await add('data:text/javascript,' + encodeURIComponent(code)); } }
+    q.node = new AudioWorkletNode(q.ctx, 'shimmer', { outputChannelCount: [2], channelCount: 2, channelCountMode: 'explicit' }); q.out = q.ctx.createGain(); q.out.gain.value = 0; q.verb.connect(q.node); q.node.connect(q.out); q.out.connect(q.lim); q.node.port.postMessage(true); unfold();
+  } catch (e) { }                                    // sin shimmer, la tarjeta suena como siempre
+}
+function unfold() {                                  // cerrado hasta que empiezan las alas
+  if (!shim || !shim.out || !piece || lite) return; const g = shim.out.gain, now = ctx.currentTime, at = t0 + piece.sections.find(s => s.name === 'alas').t;
+  g.cancelScheduledValues(now); g.setTargetAtTime(0, now, .05); g.setTargetAtTime(GLOW, Math.max(now + .3, at), .5);
+}
 let ctx = null, syn = null, piece = null, t0 = 0, ei = 0, si = 0, queue = [], sayT = 0, ended = false, asked = false;
 function say(s) { const e = $('say'); clearTimeout(sayT); e.classList.add('off'); sayT = setTimeout(() => { e.textContent = s; if (s) e.classList.remove('off'); }, 700); }
 function start() {
@@ -350,9 +368,9 @@ function start() {
   judge().then(() => { if (lite && !ready) { waiting = () => begin(was); prepare(); } else begin(was); });
 }
 function begin() {
-  if (!syn || lite !== !!syn.add) { syn = lite ? makeLite(ctx) : makeSynth(ctx, BEAT); if (lite) { bank.forEach(syn.add); bank = []; } else syn.warm([60, 62, 64, 67, 69, 71, 74, 76, 79, 81, 83, 84, 86, 88]); }
+  if (!syn || lite !== !!syn.add) { syn = lite ? makeLite(ctx) : spy(() => makeSynth(ctx, BEAT)); if (lite) { bank.forEach(syn.add); bank = []; } else syn.warm([60, 62, 64, 67, 69, 71, 74, 76, 79, 81, 83, 84, 86, 88]); }
   if (film) { try { film.stop(); } catch (e) { } film = null; }
-  mode = 'film'; asked = peeked = false; $('fly').hidden = true; shape(0); piece = lite ? ready.piece : compose(newSeed()); ei = si = 0; queue = []; ended = false; t0 = ctx.currentTime + .7; state = 'playing'; if (lite) { film = syn.film(ready.m, t0); ready = null; }
+  mode = 'film'; asked = peeked = false; $('fly').hidden = true; shape(0); piece = lite ? ready.piece : compose(newSeed()); ei = si = 0; queue = []; ended = false; t0 = ctx.currentTime + .7; unfold(); state = 'playing'; if (lite) { film = syn.film(ready.m, t0); ready = null; }
   $('title').hidden = $('by').hidden = true; $('say').hidden = $('sign').hidden = false; $('sign').textContent = '\u00a0'; $('sign').classList.add('off'); $('go').className = 'quiet'; $('go').textContent = 'Pausa'; schedule();
 }
 function schedule() {
@@ -385,6 +403,6 @@ if (got) { $('title').textContent = document.title = MSG.title; $('by').hidden =
 addEventListener('hashchange', () => location.reload());
 if (document.fonts && document.fonts.load) document.fonts.load('700 100px Cinzel').then(letters, () => { });
 requestAnimationFrame(n => { lastF = n; frame(n); });
-window.tarjeta = { get lite() { return lite; }, get film() { return film; }, judge, prepare, get ready() { return ready; }, makeLite, get lvl() { return lvl; }, gauge, sections: () => piece.sections, time: () => ctx.currentTime - t0, find, bough, starAt, get mode() { return mode; }, skip() { t0 = ctx.currentTime - piece.music - 1.5; ei = piece.ev.length; }, compose, makeSynth, BEAT, shape, say, SAY, now(n) { shape(n); e0 = 1.5; } };
+window.tarjeta = { get shim() { return shim; }, get lite() { return lite; }, get film() { return film; }, judge, prepare, get ready() { return ready; }, makeLite, get lvl() { return lvl; }, gauge, sections: () => piece.sections, time: () => ctx.currentTime - t0, find, bough, starAt, get mode() { return mode; }, skip() { t0 = ctx.currentTime - piece.music - 1.5; ei = piece.ev.length; }, compose, makeSynth, BEAT, shape, say, SAY, now(n) { shape(n); e0 = 1.5; } };
 }
 </script></body></html>
