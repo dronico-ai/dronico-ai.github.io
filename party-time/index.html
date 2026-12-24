@@ -152,7 +152,7 @@ async function awake(on){
   if(want)say(ok?'Pantalla encendida: activado con vídeo de apoyo':'La pantalla podría apagarse en este dispositivo');
 }
 // Aviso de salida: pip (faltan 2 s), pip (falta 1 s), piiip (empieza la ronda).
-let marks=[];
+let marks=[],again=false;
 function pip(long,delay=0){
   if(!ac)return;ac.resume()?.catch(()=>{});
   const t=ac.currentTime+Math.max(0,delay)/1000,d=long?.8:.16,o=ac.createOscillator(),g=ac.createGain();
@@ -161,7 +161,8 @@ function pip(long,delay=0){
   g.gain.setValueAtTime(.8,t+d-.04);g.gain.linearRampToValueAtTime(0,t+d);
   o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d+.01);nodes.push(o);
 }
-function startRest(){
+function startRest(a=false){
+  again=a;
   if(!R.rest)return newRound();
   hush();total=R.rest;left=total*1000;end=Date.now()+left;marks=[2000,1000,0];state='rest';kick();
 }
@@ -178,7 +179,7 @@ function draw(){
   document.body.classList.toggle('play',state!=='idle');
   $('num').textContent=state==='idle'?'–':r?'0':h?'?':s;
   $('num').classList.toggle('long',$('num').textContent.length>2);
-  const m=r?'¡Tiempo!':state==='idle'?'Pulsa Empezar':p?(round?'Descanso':'Prepárate'):'Ronda '+round;
+  const m=r?'¡Tiempo!':state==='idle'?'Pulsa Empezar':p?(round&&!again?'Descanso':'Prepárate'):'Ronda '+round;
   const b=p?'Empezar ya':'Otro tiempo';if($('skip').textContent!==b)$('skip').textContent=b;
   if($('msg').textContent!==m)$('msg').textContent=m;
   const n=r?0:h||state==='idle'?60:Math.ceil(s*60/(p?total:Math.max(60,total)));
@@ -198,7 +199,10 @@ function step(){
   draw();
 }
 $('go').onclick=()=>{audio();round=0;startRest();awake(true);draw();scrollTo(0,0)};
-$('skip').onclick=()=>{audio();const p=state==='rest';if(state==='run')round--;newRound();if(p)pip(true);draw()};
+$('skip').onclick=()=>{audio();
+  if(state==='rest'){newRound();pip(true)}            // «Empezar ya»
+  else{const a=state==='run';if(a)round--;startRest(a)} // «Otro tiempo»: misma ronda, con cuenta atrás y pitidos
+  draw()};
 $('close').onclick=()=>{hush();state='idle';awake(false);draw();scrollTo(0,0)};
 addEventListener('keydown',e=>{if(e.key==='Escape'&&state!=='idle')$('close').click()});
 for(const k of['hide','calm'])$(k).onchange=()=>{try{localStorage.setItem(k,$(k).checked?'1':'0')}catch{}draw()};
